@@ -13,6 +13,11 @@ Pakai:  python3 bot_upload_villa.py --pdf "5.0 Villa CH 65 4 Kamar - PGV N.pdf" 
 
 - config.json = config yang sama dengan build_villa_pdf.py (skill pdf-villa-pgv):
   name, lokasi, weekday, weekend, kapasitas ("40 Orang, 4 Kamar"), fasilitas[]; opsional semi, kamar_mandi, desc.
+  Opsional RAHASIA (nggak tampil ke tamu, cuma admin/mitra): setor_weekday, setor_semi, setor_weekend, setor_high,
+  setor_catatan (harga setor ke pemilik dari doc spek), pemilik_nama, pemilik_hp (nomor pemilik dari doc spek).
+  Kalau diisi, ikut dikirim tiap upload baru / --update.
+- --setor: villa udah ada di website -> CUMA isi harga setor & kontak pemilik dari config
+  (foto, harga jual, fasilitas nggak disentuh; nggak perlu --update).
 - Foto website = halaman foto di PDF (semua kecuali halaman spek terakhir), dirender 1600x900 JPG.
 - Kunci robot: header x-bot-key. Diisi otomatis oleh Network secret environment (host puncakgovillas.com),
   atau dari env BOT_KEY kalau ada.
@@ -66,6 +71,7 @@ def main():
     ap.add_argument("--update", action="store_true", help="kalau villa udah ada, ganti fotonya")
     ap.add_argument("--harga", action="store_true", help="pas --update: ganti juga harga/kapasitas/fasilitas dari config")
     ap.add_argument("--no-foto", action="store_true", help="pas --update --harga: jangan ganti foto (cuma doc spek yang berubah)")
+    ap.add_argument("--setor", action="store_true", help="villa udah ada: cuma isi harga setor & kontak pemilik dari config")
     ap.add_argument("--mitra", default="", help="nama akun mitra di website (villa dari folder mitra)")
     a = ap.parse_args()
     cfg = json.load(open(a.config, encoding="utf-8"))
@@ -86,6 +92,22 @@ def main():
     mitra = (a.mitra or cfg.get("mitra") or "").strip()
     if mitra:
         villa["mitra"] = mitra
+    setor = {k: rupiah(cfg.get(c)) for k, c in (("setorWd", "setor_weekday"), ("setorSemi", "setor_semi"),
+                                                 ("setorWe", "setor_weekend"), ("setorHs", "setor_high")) if rupiah(cfg.get(c))}
+    if str(cfg.get("setor_catatan") or "").strip():
+        setor["setorNote"] = str(cfg["setor_catatan"]).strip()
+    owner = {}
+    if str(cfg.get("pemilik_nama") or "").strip():
+        owner["ownerName"] = str(cfg["pemilik_nama"]).strip()
+    if len(re.sub(r"\D", "", str(cfg.get("pemilik_hp") or ""))) >= 9:
+        owner["ownerPhone"] = str(cfg["pemilik_hp"]).strip()
+    if setor:
+        villa["setor"] = setor
+    if owner:
+        villa["owner"] = owner
+    if a.setor and not (setor or owner):
+        print(json.dumps({"ok": False, "error": "--setor tapi config nggak ada setor_* / pemilik_*"}))
+        sys.exit(2)
 
     tmp = tempfile.mkdtemp(prefix="pgvweb_")
     subprocess.run(["pdftoppm", "-jpeg", "-jpegopt", "quality=82", "-scale-to-x", "1280", "-scale-to-y", "720",
@@ -102,6 +124,12 @@ def main():
         print(json.dumps({"ok": False, "step": "cek", "status": st, "resp": r}))
         sys.exit(2)
     existing = r if r.get("exists") else None
+    if existing and a.setor and not a.update:
+        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "setor": setor, "owner": owner}).encode(), "application/json")
+        print(json.dumps({"ok": st == 200, "setor_only": True, "status": st, "resp": r}, ensure_ascii=False))
+        if st != 200:
+            sys.exit(2)
+        return
     if existing and not a.update:
         print(json.dumps({"ok": False, "skipped": "sudah ada di website", "id": r.get("id"), "status": r.get("status")}))
         return
@@ -121,7 +149,7 @@ def main():
             sys.exit(2)
         photos.append(r["url"])
     if existing:
-        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "photos": photos, "mitra": mitra, "spec": spec}).encode(), "application/json")
+        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "photos": photos, "mitra": mitra, "spec": spec, "setor": setor, "owner": owner}).encode(), "application/json")
         print(json.dumps({"ok": st == 200, "updated": True, "status": st, "resp": r, "photos": len(photos)}, ensure_ascii=False))
         if st != 200:
             sys.exit(2)
