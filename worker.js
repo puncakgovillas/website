@@ -27,7 +27,7 @@ async function hfProxy(request, url, ctx) {
 
 const ROUTES = { '/api/data': data, '/api/login': login, '/api/photo': photo, '/api/admins': admins, '/api/log': log, '/api/private': priv, '/api/setor': setor, '/api/dupes': dupes,
   // Karyawan AI (robot PDF villa), login pakai header x-bot-key
-  '/api/bot/photo': { onRequestPost: bot.photoPost }, '/api/bot/mitra': { onRequestGet: bot.mitraGet }, '/api/bot/villa': { onRequestGet: bot.villaGet, onRequestPost: bot.villaPost, onRequestPut: bot.villaPut } };
+  '/api/bot/photo': { onRequestPost: bot.photoPost }, '/api/bot/mitra': { onRequestGet: bot.mitraGet }, '/api/bot/lapor': { onRequestPost: bot.laporPost }, '/api/bot/villa': { onRequestGet: bot.villaGet, onRequestPost: bot.villaPost, onRequestPut: bot.villaPut } };
 
 function pick(mod, method) {
   const name = 'onRequest' + method.charAt(0) + method.slice(1).toLowerCase();
