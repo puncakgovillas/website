@@ -73,3 +73,6 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 - Login pakai header `x-bot-key` = secret `BOT_KEY` di Cloudflare (min. 12 karakter, beda dari `ADMIN_PASSWORD`). Kalau `BOT_KEY` belum diisi, API ini mati.
 - `POST /api/bot/photo` upload foto · `GET /api/bot/villa?name=` cek villa udah ada · `POST /api/bot/villa` tambah villa baru · `PUT /api/bot/villa` `{id, photos}` ganti foto villa yang udah ada (kalau ada foto baru di Drive; harga/jadwal/status nggak disentuh, foto lama nggak dihapus).
 - Robot cuma bisa **nambah** villa baru dan **ganti foto** villa, selalu `status: "pending"` (nggak tampil ke tamu) → pemilik setujui di tab **Verifikasi**. Nama yang udah ada ditolak (409). Nggak bisa ngubah/hapus villa lain.
+
+## Harga setor (rahasia)
+`setor.json` di R2 (endpoint `/api/setor`): `setorWd`, `setorSemi`, `setorWe`, `setorHs`, `setorNote` per villa. Nggak pernah masuk data publik. Bisa dilihat/diubah pemilik, semua akun admin (staff), dan mitra (cuma villanya sendiri).
