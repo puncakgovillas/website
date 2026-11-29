@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Karyawan AI PDF Villa: kirim villa baru ke puncakgovillas.com (status "pending", nunggu verifikasi).
 
-Pakai:  python3 bot_upload_villa.py --pdf "Villa CH 65 4 Kamar - PGV.pdf" --config config.json [--update] [--dry-run]
+Pakai:  python3 bot_upload_villa.py --pdf "5.0 Villa CH 65 4 Kamar - PGV N.pdf" --config config.json [--mitra Nival] [--update] [--dry-run]
 
 - Villa belum ada di website -> ditambah (status "pending", nunggu verifikasi).
 - Villa udah ada -> dilewati, KECUALI pakai --update: fotonya diganti dengan halaman foto PDF ini
   (harga/jadwal/status nggak disentuh).
+- --mitra <nama akun mitra di website> (villa dari folder mitra di Drive): villa baru langsung dikelola mitra itu.
+  Pas --update, mitra cuma dipasang kalau villanya belum dikelola siapa-siapa. Akun mitra belum ada -> error 404.
 
 - config.json = config yang sama dengan build_villa_pdf.py (skill pdf-villa-pgv):
   name, lokasi, weekday, weekend, kapasitas ("40 Orang, 4 Kamar"), fasilitas[]; opsional semi, kamar_mandi, desc.
@@ -60,6 +62,7 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--update", action="store_true", help="kalau villa udah ada, ganti fotonya")
+    ap.add_argument("--mitra", default="", help="nama akun mitra di website (villa dari folder mitra)")
     a = ap.parse_args()
     cfg = json.load(open(a.config, encoding="utf-8"))
     name = cfg["name"].strip()
@@ -76,6 +79,9 @@ def main():
         "facilities": [f for f in cfg.get("fasilitas", []) if f],
         "desc": cfg.get("desc", ""),
     }
+    mitra = (a.mitra or cfg.get("mitra") or "").strip()
+    if mitra:
+        villa["mitra"] = mitra
 
     tmp = tempfile.mkdtemp(prefix="pgvweb_")
     subprocess.run(["pdftoppm", "-jpeg", "-jpegopt", "quality=82", "-scale-to-x", "1280", "-scale-to-y", "720",
@@ -104,7 +110,7 @@ def main():
             sys.exit(2)
         photos.append(r["url"])
     if existing:
-        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "photos": photos}).encode(), "application/json")
+        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "photos": photos, "mitra": mitra}).encode(), "application/json")
         print(json.dumps({"ok": st == 200, "updated": True, "status": st, "resp": r, "photos": len(photos)}, ensure_ascii=False))
         if st != 200:
             sys.exit(2)
