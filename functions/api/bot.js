@@ -44,6 +44,51 @@ export async function mitraGet({ request, env }) {
 const int = (x) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n > 0 ? n : 0; };
 const str = (x, max = 300) => String(x == null ? '' : x).trim().slice(0, max);
 
+// Harga setor (setor.json) & kontak pemilik (private.json): RAHASIA, disimpan terpisah dari data publik.
+// Robot boleh ngisi dari doc spek di Drive: { setor: { setorWd, setorSemi, setorWe, setorHs, setorNote }, owner: { ownerName, ownerPhone } }.
+// Cuma field yang diisi yang diganti (field lain di villa itu tetap). Balikin daftar yang berubah.
+const SETOR_NUMS = ['setorWd', 'setorSemi', 'setorWe', 'setorHs'];
+const SETOR_LBL = { setorWd: 'setor weekday', setorSemi: 'setor semi', setorWe: 'setor weekend', setorHs: 'setor high season', setorNote: 'catatan setor' };
+function pickSecrets(b) {
+  const st = {}, ow = {};
+  const s = b && typeof b.setor === 'object' && b.setor ? b.setor : {};
+  SETOR_NUMS.forEach((k) => { if (int(s[k])) st[k] = int(s[k]); });
+  if (str(s.setorNote)) st.setorNote = str(s.setorNote);
+  const o = b && typeof b.owner === 'object' && b.owner ? b.owner : {};
+  if (str(o.ownerName, 120)) ow.ownerName = str(o.ownerName, 120);
+  const ph = str(o.ownerPhone, 40).replace(/[^\d+]/g, '');
+  if (ph.replace(/\D/g, '').length >= 9) ow.ownerPhone = ph;
+  return { st, ow, any: Object.keys(st).length + Object.keys(ow).length > 0 };
+}
+async function mergeSecret(env, key, id, patch) {
+  if (!Object.keys(patch).length) return [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const obj = await env.BUCKET.get(key);
+    let cur = { villas: {} };
+    if (obj) { try { const d = await obj.json(); if (d && d.villas) cur = d; } catch {} }
+    const old = cur.villas[id] || {};
+    const ch = Object.keys(patch).filter((k) => old[k] !== patch[k]);
+    if (!ch.length) return [];
+    cur.villas[id] = { ...old, ...patch, updatedBy: BOT.name, updatedAt: new Date().toISOString() };
+    const put = await env.BUCKET.put(key, JSON.stringify(cur), {
+      ...(obj ? { onlyIf: { etagMatches: obj.etag } } : {}),
+      httpMetadata: { contentType: 'application/json' },
+    });
+    if (put) return ch.map((k) => ({ k, old: old[k], val: patch[k] }));
+  }
+  throw new Error('Gagal nyimpan ' + key + ' (lagi ramai).');
+}
+async function saveSecrets(env, id, name, sec) {
+  const out = [], lbl = [];
+  const a = await mergeSecret(env, 'setor.json', id, sec.st);
+  a.forEach((c) => { lbl.push(SETOR_LBL[c.k]); out.push(SETOR_LBL[c.k] + (c.k === 'setorNote' ? '' : ' ' + (c.old || '-') + ' -> ' + c.val)); });
+  const b = await mergeSecret(env, 'private.json', id, sec.ow);
+  b.forEach((c) => { const l = c.k === 'ownerPhone' ? 'no. HP pemilik' : 'nama pemilik'; lbl.push(l); out.push(l); });
+  // Log nggak nyimpen angka/nomornya (log bisa dibaca admin yang nggak punya akses data rahasia)
+  if (lbl.length) await addLog(env, BOT, [{ t: 'villa', villa: name, text: name + ': isi otomatis dari doc spek · ' + lbl.join(', ') }]);
+  return out;
+}
+
 // POST /api/bot/photo  (body = file gambar) -> { url }
 export async function photoPost({ request, env }) {
   const miss = needBucket(env) || checkBot(request, env);
@@ -76,7 +121,7 @@ export async function villaGet({ request, env }) {
   return json(v ? { exists: true, id: v.id, name: v.name, status: v.status || 'ok', photos: (v.photos || []).length, photosAt: v.botPhotosAt || v.createdAt || '', mitra } : { exists: false });
 }
 
-// POST /api/bot/villa  { name, location, bedrooms, bathrooms, capMax, priceWeekday, priceSemi, priceWeekend, facilities[], desc, photos[], mitra? }
+// POST /api/bot/villa  { name, location, bedrooms, bathrooms, capMax, priceWeekday, priceSemi, priceWeekend, facilities[], desc, photos[], mitra?, setor?, owner? }
 // -> { ok, id }  · 409 kalau nama villa sudah ada · 404 kalau akun mitra nggak ada
 // mitra = nama akun mitra (dari folder mitra di Drive) -> villa langsung "dikelola" mitra itu (ownerAcc).
 export async function villaPost({ request, env }) {
@@ -122,12 +167,15 @@ export async function villaPost({ request, env }) {
     if (!put) continue; // keduluan simpan lain, coba lagi
     await env.BUCKET.put(`backups/${stamp}.json`, JSON.stringify(current), { httpMetadata: { contentType: 'application/json' } });
     await addLog(env, BOT, [{ t: 'villa', villa: name, text: 'Tambah villa baru (otomatis dari PDF, nunggu verifikasi): ' + name + (m.acc ? ' · dikelola ' + m.acc.name : '') }]);
-    return json({ ok: true, id: villa.id, rev: next.rev });
+    const sec = pickSecrets(b);
+    const secret = sec.any ? await saveSecrets(env, villa.id, name, sec) : [];
+    return json({ ok: true, id: villa.id, rev: next.rev, secret });
   }
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
 }
 
-// PUT /api/bot/villa  { id, photos[]?, mitra?, spec? } -> update villa yang udah ada (foto/doc spek baru di Drive).
+// PUT /api/bot/villa  { id, photos[]?, mitra?, spec?, setor?, owner? } -> update villa yang udah ada (foto/doc spek baru di Drive).
+// setor/owner aja (tanpa foto & spec) -> cuma isi harga setor / kontak pemilik, data publik nggak disentuh.
 // spec (opsional, kalau doc spek/harga di Drive berubah): { location, bedrooms, bathrooms, capMax, priceWeekday,
 // priceSemi, priceWeekend, priceHigh, facilities[] }. Cuma field yang diisi (angka > 0 / teks nggak kosong) yang diganti.
 // Cuma foto yang diganti; harga, fasilitas, jadwal, status tayang nggak disentuh. mitra cuma dipasang
@@ -149,9 +197,18 @@ export async function villaPut({ request, env }) {
     const fac = (Array.isArray(sp.facilities) ? sp.facilities : []).map((f) => str(f, 60)).filter(Boolean).slice(0, 40);
     if (fac.length) patch.facilities = fac;
   }
-  if (!photos.length && !Object.keys(patch).length) return json({ error: 'Nggak ada yang diupdate (foto / spec kosong).' }, 400);
+  const sec = pickSecrets(b);
+  if (!photos.length && !Object.keys(patch).length && !sec.any) return json({ error: 'Nggak ada yang diupdate (foto / spec / setor / pemilik kosong).' }, 400);
   const m = await findMitra(env, b.mitra);
   if (m.error) return m.error;
+  if (!photos.length && !Object.keys(patch).length) {
+    // cuma harga setor / kontak pemilik: data publik (data.json) nggak disentuh
+    const obj = await env.BUCKET.get(DATA_KEY);
+    const v = obj ? ((await obj.json()).villas || []).find((x) => x.id === id) : null;
+    if (!v) return json({ error: 'Villa nggak ketemu.' }, 404);
+    const secret = await saveSecrets(env, id, v.name, sec);
+    return json({ ok: true, id, changed: [], secret });
+  }
   for (let attempt = 0; attempt < 4; attempt++) {
     const obj = await env.BUCKET.get(DATA_KEY);
     if (!obj) return json({ error: 'data.json belum ada.' }, 500);
@@ -176,7 +233,8 @@ export async function villaPut({ request, env }) {
     if (!put) continue;
     await env.BUCKET.put(`backups/${nowIso.slice(0, 13)}.json`, JSON.stringify(current), { httpMetadata: { contentType: 'application/json' } });
     await addLog(env, BOT, [{ t: 'villa', villa: v.name, text: v.name + ': update otomatis dari Drive' + (photos.length ? ' · ganti foto (' + photos.length + ')' : '') + (ubah.length ? ' · ' + ubah.join(', ') : '') + (setMitra ? ' · ditugasin ke ' + m.acc.name : '') }]);
-    return json({ ok: true, id, rev: next.rev, changed: ubah });
+    const secret = sec.any ? await saveSecrets(env, id, v.name, sec) : [];
+    return json({ ok: true, id, rev: next.rev, changed: ubah, secret });
   }
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
 }
