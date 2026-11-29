@@ -180,3 +180,20 @@ export async function villaPut({ request, env }) {
   }
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
 }
+
+// POST /api/bot/lapor  { text } -> laporan Karyawan AI PDF Villa dikirim ke grup Telegram Kantor PGV
+// lewat Worker konten (service binding KONTEN; token Telegram cuma ada di Worker konten).
+export async function laporPost({ request, env }) {
+  const miss = checkBot(request, env);
+  if (miss) return miss;
+  if (!env.KONTEN) return json({ error: 'Service binding KONTEN belum ada.' }, 503);
+  let b;
+  try { b = await request.json(); } catch { return json({ error: 'Data tidak valid.' }, 400); }
+  const text = str(b && b.text, 8000);
+  if (!text) return json({ error: 'Laporan kosong.' }, 400);
+  const r = await env.KONTEN.fetch('https://lapor.internal/lapor', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }),
+  });
+  const out = await r.json().catch(() => ({}));
+  return json(r.ok ? { ok: true } : { error: out.error || 'Gagal kirim ke grup (' + r.status + ').' }, r.ok ? 200 : 502);
+}
