@@ -22,20 +22,23 @@ function checkBot(request, env) {
   if (!sameStr(request.headers.get('x-bot-key') || '', env.BOT_KEY)) return json({ error: 'Kunci robot salah.' }, 401);
   return null;
 }
-// Cari akun mitra dari nama (huruf besar/kecil & spasi diabaikan). '' = nggak diminta.
+// Cari akun pengelola (mitra atau admin) dari nama; huruf besar/kecil, spasi & awalan "Mitra"/"Admin" diabaikan
+// (folder Drive "Mitra Nival" -> akun "Nival"). Kalau ada mitra & admin sama nama, mitra yang dipakai. '' = nggak diminta.
+const accKey = (n) => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/^(mitra|admin) /, '');
 async function findMitra(env, name) {
-  const k = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const k = accKey(name);
   if (!k) return { acc: null };
-  const acc = (await getAdmins(env)).find((a) => a.type === 'mitra' && a.name.trim().toLowerCase().replace(/\s+/g, ' ') === k);
-  return acc ? { acc } : { error: json({ error: 'Akun mitra "' + String(name).trim() + '" belum ada di website (bikin dulu di Pengaturan > Akun admin).', mitraMissing: true }, 404) };
+  const list = (await getAdmins(env)).filter((a) => accKey(a.name) === k);
+  const acc = list.find((a) => a.type === 'mitra') || list[0];
+  return acc ? { acc } : { error: json({ error: 'Akun "' + String(name).trim() + '" belum ada di website (bikin dulu di Pengaturan > Akun admin).', mitraMissing: true }, 404) };
 }
 
-// GET /api/bot/mitra -> { mitra: [nama, ...] }  (cuma nama, buat dicocokin sama folder mitra di Drive)
+// GET /api/bot/mitra -> { mitra: [nama], admin: [nama] }  (cuma nama, buat dicocokin sama folder di Drive)
 export async function mitraGet({ request, env }) {
   const miss = needBucket(env) || checkBot(request, env);
   if (miss) return miss;
-  const list = (await getAdmins(env)).filter((a) => a.type === 'mitra').map((a) => a.name);
-  return json({ mitra: list });
+  const list = await getAdmins(env);
+  return json({ mitra: list.filter((a) => a.type === 'mitra').map((a) => a.name), admin: list.filter((a) => a.type !== 'mitra').map((a) => a.name) });
 }
 
 const int = (x) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -69,7 +72,7 @@ export async function villaGet({ request, env }) {
   const villas = obj ? (await obj.json()).villas || [] : [];
   const v = villas.find((x) => nameKey(x.name) === k);
   let mitra = '';
-  if (v && v.ownerAcc) { const a = (await getAdmins(env)).find((x) => x.id === v.ownerAcc); mitra = a && a.type === 'mitra' ? a.name : ''; }
+  if (v && v.ownerAcc) { const a = (await getAdmins(env)).find((x) => x.id === v.ownerAcc); mitra = a ? a.name : ''; }
   return json(v ? { exists: true, id: v.id, name: v.name, status: v.status || 'ok', photos: (v.photos || []).length, photosAt: v.botPhotosAt || v.createdAt || '', mitra } : { exists: false });
 }
 
@@ -118,7 +121,7 @@ export async function villaPost({ request, env }) {
     });
     if (!put) continue; // keduluan simpan lain, coba lagi
     await env.BUCKET.put(`backups/${stamp}.json`, JSON.stringify(current), { httpMetadata: { contentType: 'application/json' } });
-    await addLog(env, BOT, [{ t: 'villa', villa: name, text: 'Tambah villa baru (otomatis dari PDF, nunggu verifikasi): ' + name + (m.acc ? ' · mitra ' + m.acc.name : '') }]);
+    await addLog(env, BOT, [{ t: 'villa', villa: name, text: 'Tambah villa baru (otomatis dari PDF, nunggu verifikasi): ' + name + (m.acc ? ' · dikelola ' + m.acc.name : '') }]);
     return json({ ok: true, id: villa.id, rev: next.rev });
   }
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
@@ -158,7 +161,7 @@ export async function villaPut({ request, env }) {
     });
     if (!put) continue;
     await env.BUCKET.put(`backups/${nowIso.slice(0, 13)}.json`, JSON.stringify(current), { httpMetadata: { contentType: 'application/json' } });
-    await addLog(env, BOT, [{ t: 'villa', villa: v.name, text: v.name + ': ganti foto otomatis dari PDF baru (' + photos.length + ' foto)' + (setMitra ? ' · ditugasin ke mitra ' + m.acc.name : '') }]);
+    await addLog(env, BOT, [{ t: 'villa', villa: v.name, text: v.name + ': ganti foto otomatis dari PDF baru (' + photos.length + ' foto)' + (setMitra ? ' · ditugasin ke ' + m.acc.name : '') }]);
     return json({ ok: true, id, rev: next.rev });
   }
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
