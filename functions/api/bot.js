@@ -1,7 +1,7 @@
 // API khusus "Karyawan AI" (robot otomatis): tambah villa baru dari PDF villa di Google Drive.
 // Login pakai header `x-bot-key` = secret BOT_KEY di Cloudflare (beda dari ADMIN_PASSWORD).
 // Robot cuma bisa: upload foto, TAMBAH villa baru dengan status "pending" (belum tampil ke tamu),
-// GANTI FOTO villa yang udah ada (PUT), dan nugasin villa ke akun mitra (dari folder mitra di Drive). Nggak bisa hapus villa / ubah harga, jadwal, status.
+// UPDATE FOTO & HARGA/SPEK villa yang udah ada (PUT), dan nugasin villa ke akun mitra (dari folder mitra di Drive). Nggak bisa hapus villa / ubah harga, jadwal, status.
 // Villa baru muncul di tab Verifikasi admin; pemilik yang setujui sebelum tampil.
 import { DATA_KEY, json, needBucket } from '../../lib/lib.js';
 import { addLog } from '../../lib/log.js';
@@ -127,7 +127,9 @@ export async function villaPost({ request, env }) {
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
 }
 
-// PUT /api/bot/villa  { id, photos[], mitra? } -> ganti foto villa yang udah ada (foto/PDF baru di Drive).
+// PUT /api/bot/villa  { id, photos[]?, mitra?, spec? } -> update villa yang udah ada (foto/doc spek baru di Drive).
+// spec (opsional, kalau doc spek/harga di Drive berubah): { location, bedrooms, bathrooms, capMax, priceWeekday,
+// priceSemi, priceWeekend, priceHigh, facilities[] }. Cuma field yang diisi (angka > 0 / teks nggak kosong) yang diganti.
 // Cuma foto yang diganti; harga, fasilitas, jadwal, status tayang nggak disentuh. mitra cuma dipasang
 // kalau villa itu belum dikelola siapa-siapa (nggak pernah ngerebut villa dari akun lain). Foto lama nggak dihapus
 // (bisa dibersihin admin lewat "foto nganggur"), jadi selalu bisa dibalikin dari backups/.
@@ -139,7 +141,15 @@ export async function villaPut({ request, env }) {
   const id = str(b && b.id, 20);
   const photos = (Array.isArray(b && b.photos) ? b.photos : []).filter((p) => /^\/photos\/[a-z0-9]+\.(jpg|png|webp)$/.test(p)).slice(0, 80);
   if (!id) return json({ error: 'id villa kosong.' }, 400);
-  if (!photos.length) return json({ error: 'Minimal 1 foto.' }, 400);
+  const sp = b && typeof b.spec === 'object' && b.spec ? b.spec : null;
+  const patch = {};
+  if (sp) {
+    for (const k of ['bedrooms', 'bathrooms', 'capMax', 'priceWeekday', 'priceSemi', 'priceWeekend', 'priceHigh']) if (int(sp[k])) patch[k] = int(sp[k]);
+    if (str(sp.location, 120)) patch.location = str(sp.location, 120);
+    const fac = (Array.isArray(sp.facilities) ? sp.facilities : []).map((f) => str(f, 60)).filter(Boolean).slice(0, 40);
+    if (fac.length) patch.facilities = fac;
+  }
+  if (!photos.length && !Object.keys(patch).length) return json({ error: 'Nggak ada yang diupdate (foto / spec kosong).' }, 400);
   const m = await findMitra(env, b.mitra);
   if (m.error) return m.error;
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -151,7 +161,11 @@ export async function villaPut({ request, env }) {
     if (i < 0) return json({ error: 'Villa nggak ketemu.' }, 404);
     if (villas[i].status === 'rejected') return json({ error: 'Villa ini ditolak admin, nggak diupdate.' }, 409);
     const nowIso = new Date().toISOString();
-    const v = { ...villas[i], photos, updatedBy: BOT.name, updatedAt: nowIso, botPhotosAt: nowIso };
+    const old = villas[i];
+    const v = { ...old, ...patch, updatedBy: BOT.name, updatedAt: nowIso };
+    if (photos.length) { v.photos = photos; v.botPhotosAt = nowIso; }
+    const LBL = { bedrooms: 'kamar', bathrooms: 'kamar mandi', capMax: 'max orang', priceWeekday: 'weekday', priceSemi: 'semi weekend', priceWeekend: 'weekend', priceHigh: 'high season', location: 'lokasi', facilities: 'fasilitas' };
+    const ubah = Object.keys(patch).filter((k) => JSON.stringify(old[k]) !== JSON.stringify(patch[k])).map((k) => k === 'facilities' ? LBL[k] : LBL[k] + ' ' + (old[k] || '-') + ' -> ' + patch[k]);
     const setMitra = m.acc && !villas[i].ownerAcc;
     if (setMitra) v.ownerAcc = m.acc.id;
     const next = { ...current, villas: villas.map((x, k) => (k === i ? v : x)), rev: (current.rev || 0) + 1, savedAt: nowIso, savedBy: BOT.name };
@@ -161,8 +175,8 @@ export async function villaPut({ request, env }) {
     });
     if (!put) continue;
     await env.BUCKET.put(`backups/${nowIso.slice(0, 13)}.json`, JSON.stringify(current), { httpMetadata: { contentType: 'application/json' } });
-    await addLog(env, BOT, [{ t: 'villa', villa: v.name, text: v.name + ': ganti foto otomatis dari PDF baru (' + photos.length + ' foto)' + (setMitra ? ' · ditugasin ke ' + m.acc.name : '') }]);
-    return json({ ok: true, id, rev: next.rev });
+    await addLog(env, BOT, [{ t: 'villa', villa: v.name, text: v.name + ': update otomatis dari Drive' + (photos.length ? ' · ganti foto (' + photos.length + ')' : '') + (ubah.length ? ' · ' + ubah.join(', ') : '') + (setMitra ? ' · ditugasin ke ' + m.acc.name : '') }]);
+    return json({ ok: true, id, rev: next.rev, changed: ubah });
   }
   return json({ error: 'Lagi ramai yang nyimpan, coba lagi sebentar.' }, 503);
 }

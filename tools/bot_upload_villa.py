@@ -7,6 +7,8 @@ Pakai:  python3 bot_upload_villa.py --pdf "5.0 Villa CH 65 4 Kamar - PGV N.pdf" 
 - Villa udah ada -> dilewati, KECUALI pakai --update: fotonya diganti dengan halaman foto PDF ini
   (harga/jadwal/status nggak disentuh).
 - --mitra <nama akun mitra di website> (villa dari folder mitra di Drive): villa baru langsung dikelola mitra itu.
+- --update --harga: ganti juga harga/kapasitas/fasilitas di website dari config (doc spek di Drive berubah).
+  Tambah --no-foto kalau fotonya nggak berubah.
   Pas --update, mitra cuma dipasang kalau villanya belum dikelola siapa-siapa. Akun mitra belum ada -> error 404.
 
 - config.json = config yang sama dengan build_villa_pdf.py (skill pdf-villa-pgv):
@@ -62,6 +64,8 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--update", action="store_true", help="kalau villa udah ada, ganti fotonya")
+    ap.add_argument("--harga", action="store_true", help="pas --update: ganti juga harga/kapasitas/fasilitas dari config")
+    ap.add_argument("--no-foto", action="store_true", help="pas --update --harga: jangan ganti foto (cuma doc spek yang berubah)")
     ap.add_argument("--mitra", default="", help="nama akun mitra di website (villa dari folder mitra)")
     a = ap.parse_args()
     cfg = json.load(open(a.config, encoding="utf-8"))
@@ -102,7 +106,14 @@ def main():
         print(json.dumps({"ok": False, "skipped": "sudah ada di website", "id": r.get("id"), "status": r.get("status")}))
         return
 
+    spec = None
+    if existing and a.harga:
+        spec = {k: villa[k] for k in ("location", "bedrooms", "bathrooms", "capMax", "priceWeekday", "priceSemi", "priceWeekend", "facilities")}
+        if cfg.get("high"):  # high season cuma diganti kalau doc spek nulis harganya
+            spec["priceHigh"] = rupiah(cfg.get("high"))
     photos = []
+    if existing and a.harga and a.no_foto:
+        pages = []
     for p in pages:
         st, r = call("POST", "/api/bot/photo", open(p, "rb").read(), "image/jpeg")
         if st != 200 or not r.get("url"):
@@ -110,7 +121,7 @@ def main():
             sys.exit(2)
         photos.append(r["url"])
     if existing:
-        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "photos": photos, "mitra": mitra}).encode(), "application/json")
+        st, r = call("PUT", "/api/bot/villa", json.dumps({"id": existing["id"], "photos": photos, "mitra": mitra, "spec": spec}).encode(), "application/json")
         print(json.dumps({"ok": st == 200, "updated": True, "status": st, "resp": r, "photos": len(photos)}, ensure_ascii=False))
         if st != 200:
             sys.exit(2)
