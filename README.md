@@ -71,8 +71,8 @@ Kalau lebih dari `settings.calDays` hari (default 6), muncul peringatan di atas 
 ## Karyawan AI: PDF villa otomatis (`functions/api/bot.js`)
 Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin PDF villa, lalu nambahin villanya ke website.
 - Login pakai header `x-bot-key` = secret `BOT_KEY` di Cloudflare (min. 12 karakter, beda dari `ADMIN_PASSWORD`). Kalau `BOT_KEY` belum diisi, API ini mati.
-- `GET /api/bot/mitra` daftar nama akun mitra · `POST /api/bot/photo` upload foto · `GET /api/bot/villa?name=` cek villa udah ada · `POST /api/bot/villa` tambah villa baru · `PUT /api/bot/villa` `{id, photos}` ganti foto villa yang udah ada (kalau ada foto baru di Drive; harga/jadwal/status nggak disentuh, foto lama nggak dihapus).
-- Robot cuma bisa **nambah** villa baru dan **ganti foto** villa, selalu `status: "pending"` (nggak tampil ke tamu) → pemilik setujui di tab **Verifikasi**. Nama yang udah ada ditolak (409). Nggak bisa ngubah/hapus villa lain.
+- `GET /api/bot/mitra` daftar nama akun mitra · `POST /api/bot/photo` upload foto · `GET /api/bot/villa?name=` cek villa udah ada · `POST /api/bot/villa` tambah villa baru · `PUT /api/bot/villa` `{id, photos?, spec?}` update villa yang udah ada: ganti foto (foto baru di Drive) dan/atau harga, kapasitas, fasilitas (`spec`, kalau doc spek di Drive berubah; skrip `--update --harga [--no-foto]`). Jadwal/status nggak disentuh, foto lama nggak dihapus, perubahan harga dicatat di Riwayat.
+- Robot cuma bisa **nambah** villa baru (selalu `status: "pending"`, nggak tampil ke tamu → pemilik setujui di tab **Verifikasi**) dan **update foto, harga, kapasitas, fasilitas** villa yang udah ada (atas permintaan pemilik, 29 Nov: update lewat folder Drive "1. Siap PDF"). Nama yang udah ada ditolak (409). Nggak bisa hapus villa, ubah jadwal/status.
 - Villa dari folder mitra di Drive: kirim `mitra` (nama akun mitra atau admin, awalan "Mitra"/"Admin" boleh ikut; skrip `--mitra Nival`) → villa baru langsung "Dikelola oleh" mitra itu. Pas ganti foto, mitra cuma dipasang kalau villanya belum dikelola siapa-siapa. Akun mitra belum ada → 404.
 
 ## Harga setor (rahasia)
