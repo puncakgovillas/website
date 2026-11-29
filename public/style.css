@@ -299,3 +299,4 @@ select.ra{width:auto;max-width:190px;padding:6px 8px;font-size:13px;border-radiu
 .setorbox{background:#f3f6ff;border-color:#cdd8f5}
 .vi .setr{display:block;font-size:12.5px;color:#1d4f9a;font-weight:600;margin-top:2px}
 .setorbox .money{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}.setorbox .money span{padding:0 0 0 10px;color:var(--muted);font-size:13px}.setorbox .money input{border:0}
+.sxc .pcg button.on{background:#e0a12f;border-color:#e0a12f;color:#fff}.sxc .pcg button.au{background:#fbf3e3;color:#b8893a;border-color:#f0e2c4}
