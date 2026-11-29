@@ -1,7 +1,7 @@
 // API khusus "Karyawan AI" (robot otomatis): tambah villa baru dari PDF villa di Google Drive.
 // Login pakai header `x-bot-key` = secret BOT_KEY di Cloudflare (beda dari ADMIN_PASSWORD).
 // Robot cuma bisa: upload foto, TAMBAH villa baru dengan status "pending" (belum tampil ke tamu),
-// UPDATE FOTO & HARGA/SPEK villa yang udah ada (PUT), dan nugasin villa ke akun mitra (dari folder mitra di Drive). Nggak bisa hapus villa / ubah harga, jadwal, status.
+// UPDATE FOTO & HARGA/SPEK villa yang udah ada (PUT), dan nugasin villa ke akun mitra (dari folder mitra di Drive). Nggak bisa hapus villa / ubah jadwal, status.
 // Villa baru muncul di tab Verifikasi admin; pemilik yang setujui sebelum tampil.
 import { DATA_KEY, json, needBucket } from '../../lib/lib.js';
 import { addLog } from '../../lib/log.js';
