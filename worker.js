@@ -25,6 +25,12 @@ async function hfProxy(request, url, ctx) {
   return res;
 }
 
+const MITRA_BLOCK = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman khusus tamu – PuncakGoVillas</title>
+<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f3ec;color:#1d2b22;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.b{background:#fff;border:1px solid #e6e0d2;border-radius:20px;padding:28px;max-width:420px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.06)}h1{font-size:22px;margin:12px 0 8px}p{color:#5d6b62;line-height:1.5}
+a{display:block;margin-top:12px;padding:13px;border-radius:12px;background:#2c4a37;color:#fff;text-decoration:none;font-weight:700}</style></head>
+<body><div class="b"><div style="font-size:42px">🔒</div><h1>Halaman khusus tamu</h1><p>Perangkat ini terdaftar dipakai akun <b>mitra / broker</b> PuncakGoVillas, jadi katalog villa di halaman tamu nggak bisa dibuka di sini.</p><a href="/admin">Buka halaman mitra</a></div></body></html>`;
+
 const ROUTES = { '/api/data': data, '/api/login': login, '/api/photo': photo, '/api/admins': admins, '/api/log': log, '/api/private': priv, '/api/setor': setor, '/api/dupes': dupes,
   // Karyawan AI (robot PDF villa), login pakai header x-bot-key
   '/api/bot/photo': { onRequestPost: bot.photoPost }, '/api/bot/mitra': { onRequestGet: bot.mitraGet }, '/api/bot/lapor': { onRequestPost: bot.laporPost }, '/api/bot/villa': { onRequestGet: bot.villaGet, onRequestPost: bot.villaPost, onRequestPut: bot.villaPut } };
@@ -53,6 +59,10 @@ export default {
     const m = /^\/photos\/([^/]+)$/.exec(url.pathname);
     if (m && request.method === 'GET') {
       return photoFile.onRequestGet({ request, env, ctx, params: { name: m[1] } });
+    }
+    // Perangkat yang pernah login akun mitra (cookie pgv_m) nggak boleh buka katalog tamu
+    if (request.method === 'GET' && /(^|;\s*)pgv_m=1/.test(request.headers.get('cookie') || '') && (url.pathname === '/' || /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking)\/?$/.test(url.pathname))) {
+      return new Response(MITRA_BLOCK, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
     }
     // Halaman buat Google: detail villa, per area, per kategori, sitemap, robots
     if (request.method === 'GET' && /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking|sitemap\.xml|robots\.txt)\/?$/.test(url.pathname)) {

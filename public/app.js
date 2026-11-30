@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261130a';
+var APP_VER='20261130b';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
 var D=null,REV=0;
@@ -30,7 +30,12 @@ var DUPS={};
 function loadDups(){if(!isMitra()){DUPS={};return Promise.resolve()}return api('GET','/api/dupes').then(function(r){DUPS={};(r.villas||[]).forEach(function(x){DUPS[x.id]=x})}).catch(function(){})}
 function pendingCount(){return D.villas.filter(function(v){return v.status==='pending'}).length}
 function statusBadge(v){if(v.status==='pending'){var d=DUPS[v.id];return '<span class="badge pend">Menunggu verifikasi</span>'+(isMitra()&&d&&d.possibleDup?'<span class="badge rej">Kemungkinan sudah terdaftar</span>':'')}if(v.status==='rejected')return '<span class="badge rej">Ditolak</span>';return ''}
-function startAdmin(u){USER=u;PRIV_DIRTY={};SETOR_DIRTY={};if(isMitra()&&['villa','cal'].indexOf(A.tab)<0)A.tab='villa';Promise.all([loadPriv(),loadSetor(),loadAccs(),loadDups()]).then(renderAdmin)}
+/* Perangkat yang pernah dipakai login akun mitra ditandai, lalu halaman tamu (katalog semua villa) diblok di perangkat itu.
+   Login pemilik/admin di perangkat yang sama ngehapus tandanya. */
+function markMitraDevice(on){try{if(on){localStorage.setItem('pgvMitra','1');document.cookie='pgv_m=1; max-age=157680000; path=/; SameSite=Lax; Secure'}else{localStorage.removeItem('pgvMitra');document.cookie='pgv_m=; max-age=0; path=/'}}catch(e){}}
+function isMitraDevice(){try{return localStorage.getItem('pgvMitra')==='1'||/(^|;\s*)pgv_m=1/.test(document.cookie)}catch(e){return false}}
+function renderMitraBlock(){var s=D.settings||{};app.innerHTML='<div class="mblk"><div class="mbx"><img src="'+LOGO+'" alt="" style="height:52px;width:auto;filter:invert(1) brightness(.3)"><h1>🔒 Halaman khusus tamu</h1><p>Perangkat ini terdaftar dipakai akun <b>mitra / broker</b> PuncakGoVillas, jadi katalog villa di halaman tamu nggak bisa dibuka di sini.</p><p>Buat lihat & atur villa kamu, buka halaman mitra.</p><a class="btn primary big" href="/admin">Buka halaman mitra</a>'+(s.wa?'<a class="btn big" href="'+waLink('Halo admin PuncakGoVillas, saya mitra, mau tanya')+'" target="_blank" rel="noopener">Chat admin</a>':'')+'</div></div>'}
+function startAdmin(u){USER=u;markMitraDevice(u&&u.role==='mitra');PRIV_DIRTY={};SETOR_DIRTY={};if(isMitra()&&['villa','cal'].indexOf(A.tab)<0)A.tab='villa';Promise.all([loadPriv(),loadSetor(),loadAccs(),loadDups()]).then(renderAdmin)}
 function api(method,url,body,isFile){var h={};if(TOK)h['authorization']='Bearer '+TOK;if(body&&!isFile)h['content-type']='application/json';if(isFile)h['content-type']=body.type||'image/jpeg';
   return fetch(url,{method:method,headers:h,body:body?(isFile?body:JSON.stringify(body)):undefined,cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}return j})})}
 var dirty=false;
@@ -99,7 +104,7 @@ function capOf(v){return v.capMax||v.capStd||0}
 
 /* ================= GUEST ================= */
 var G={ci:'',co:'',g:'',bmin:'',bmax:'',bmode:'night',searched:false};
-function renderGuest(){
+function renderGuest(){if(isMitraDevice()){renderMitraBlock();return}
   var s=D.settings,t=todayDS();
   app.innerHTML=
    (dirty?'<div class="draftbar">Ini preview. Perubahan belum disimpan. <a href="/admin">Balik ke admin</a></div>':'')+

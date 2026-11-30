@@ -302,3 +302,6 @@ select.ra{width:auto;max-width:190px;padding:6px 8px;font-size:13px;border-radiu
 .sxc .pcg button.on{background:#e0a12f;border-color:#e0a12f;color:#fff}.sxc .pcg button.au{background:#fbf3e3;color:#b8893a;border-color:#f0e2c4}
 .pwf{display:flex;gap:6px;align-items:center}.pwf input{flex:1}
 .pwshow{background:var(--bg);border-radius:12px;padding:12px 14px;line-height:1.8;font-size:15px;user-select:all}
+.mblk{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.mbx{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;max-width:440px;text-align:center;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.mbx h1{font-size:22px;margin:10px 0 4px}.mbx p{color:var(--muted);margin:0 0 6px;line-height:1.5}.mbx .btn{margin-top:6px}
