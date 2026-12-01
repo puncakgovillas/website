@@ -77,3 +77,12 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 
 ## Harga setor (rahasia)
 `setor.json` di R2 (endpoint `/api/setor`): `setorWd`, `setorSemi`, `setorWe`, `setorHs`, `setorNote` per villa. Nggak pernah masuk data publik. Bisa dilihat/diubah pemilik, semua akun admin (staff), dan mitra (cuma villanya sendiri).
+
+## Pengingat WhatsApp jadwal (mitra) via Fonnte
+- Tiap 10 menit (Cron `*/10 * * * *`, `lib/reminder.js`) Worker cek villa yang **diupload akun mitra sendiri** (`createdById` = id mitra) dan **belum pernah diupdate jadwalnya** (`calAt` = waktu upload, dan nggak ada tanggal terisi dari hari ini ke depan).
+- 1 jam setelah upload: kirim 1 WA ke mitra berisi daftar villa yang belum diupdate. Habis itu diulang tiap hari (maks 1 WA per mitra per ~23 jam) sampai semua villanya diupdate. Jam tenang 21.00-07.00 WIB (ditunda ke pagi).
+- Nomor WA mitra diisi di Pengaturan -> Akun admin (kolom No. WhatsApp, bisa diubah kapan saja, tombol **Tes WA** buat ngetes). Disimpan di `admins.json` (field `phone`, format 62...).
+- Butuh secret **`FONNTE_TOKEN`** (token device dari fonnte.com) di Cloudflare Workers -> Settings -> Variables and secrets. Tanpa token, fitur diam (nggak ngapa-ngapain).
+- State terakhir kirim: R2 `reminders.json`. Tiap pengiriman dicatat di Riwayat sebagai "Sistem (otomatis)". Nggak mengubah `data.json`.
+- `GET /api/reminder` (pemilik) = simulasi siapa yang bakal dikirimi sekarang (tanpa mengirim). `POST /api/reminder {test: idAkun}` = kirim WA tes.
+- Villa yang ditugasin pemilik ke mitra (bukan diupload mitra) nggak ikut pengingat 1 jam ini.
