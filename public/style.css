@@ -305,3 +305,6 @@ select.ra{width:auto;max-width:190px;padding:6px 8px;font-size:13px;border-radiu
 .mblk{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .mbx{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;max-width:440px;text-align:center;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
 .mbx h1{font-size:22px;margin:10px 0 4px}.mbx p{color:var(--muted);margin:0 0 6px;line-height:1.5}.mbx .btn{margin-top:6px}
+.nybox{background:#f6f1ff;border-color:#dccff5}
+.nyc .pcg button.on{background:#6b3fc4;border-color:#6b3fc4;color:#fff}
+.nyn{background:#f6f1ff;border:1px solid #dccff5;border-radius:14px;padding:12px 14px;margin:16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}

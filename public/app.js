@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261130b';
+var APP_VER='20261201a';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
 var D=null,REV=0;
@@ -93,7 +93,18 @@ function baseRate(v,ds){var t=dayType(ds);
   if(t==='weekend'||t==='semi'){var sp=semiPrice(v);if(sp)return{p:sp,t:'semi'}}
   return{p:v.priceWeekday||v.priceWeekend||0,t:'weekday'};
 }
-function quote(v,ns){var t=0,o=0,pc=0,c={weekday:0,semi:0,weekend:0,high:0};ns.forEach(function(d){var r=rate(v,d);t+=r.p;o+=r.o||r.p;if(r.pc)pc=Math.max(pc,r.pc);c[r.t]++});return{total:t,orig:o,pc:pc,c:c,avg:ns.length?t/ns.length:0}}
+/* Tahun baru: malam-malamnya diatur di tab High Season (settings.nyDates). Per villa: v.nyMin (2 = wajib paket min 2 malam),
+   v.nyPrice1 (harga 1 malam), v.nyPrice2 (harga paket 2 malam, TOTAL). Sama dengan lib/pricing.js (nyQuote) */
+function nyDates(){var a=(D.settings||{}).nyDates;return Array.isArray(a)?a:['2026-12-31']}
+function isNY(ds){return nyDates().indexOf(ds)>=0}
+function nyBlocked(v,ns){return +v.nyMin===2&&ns.length<2&&ns.some(isNY)}
+function quote(v,ns){var c={weekday:0,semi:0,weekend:0,high:0,ny:0},rs=ns.map(function(d){return rate(v,d)}),pkg=false;
+  var idx=[];ns.forEach(function(d,i){if(isNY(d))idx.push(i)});
+  if(idx.length){var i0=idx[0];
+    if(+v.nyPrice2&&ns.length>=2){var j=i0+1<ns.length?i0+1:i0-1,half=+v.nyPrice2/2;rs[i0]={p:half,t:'ny'};rs[j]={p:half,t:'ny'};pkg=true}
+    idx.forEach(function(i){if(rs[i].t!=='ny'&&+v.nyPrice1)rs[i]={p:+v.nyPrice1,t:'ny'}})}
+  var t=0,o=0,pc=0;rs.forEach(function(r){t+=r.p;o+=r.o||r.p;if(r.pc)pc=Math.max(pc,r.pc);c[r.t]++});
+  return{total:t,orig:o,pc:pc,c:c,pkg:pkg,avg:ns.length?t/ns.length:0}}
 function minRate(v){var a=[v.priceWeekday,v.priceSemi,v.priceWeekend,v.priceHigh].filter(function(x){return x>0});return a.length?Math.min.apply(null,a):0}
 function isFree(v,ns){var s={};(D.booked[v.id]||[]).forEach(function(d){s[d]=1});return ns.every(function(d){return !s[d]})}
 function waNum(){var n=(D.settings.wa||'').replace(/\D/g,'');if(n.charAt(0)==='0')n='62'+n.slice(1);else if(n.charAt(0)==='8')n='62'+n;return n}
@@ -170,7 +181,8 @@ function search(){
   if(!act.length){res.innerHTML=msgBox('Daftar villa lagi disiapkan','Langsung tanya admin aja ya.',askTxt);return}
   var fit=act.filter(function(v){return g<=capOf(v)});
   if(!fit.length){res.innerHTML=msgBox('Belum ada 1 villa yang muat '+g+' orang','Rombongan besar bisa pakai 2 villa sekaligus. Chat admin buat dicarikan kombinasinya.',askTxt);return}
-  var items=fit.filter(function(v){return isFree(v,ns)}).map(function(v){var q=quote(v,ns);return{v:v,q:q,cmp:G.bmode==='night'?q.avg:q.total}});
+  var blk=fit.filter(function(v){return isFree(v,ns)&&nyBlocked(v,ns)});
+  var items=fit.filter(function(v){return isFree(v,ns)&&!nyBlocked(v,ns)}).map(function(v){var q=quote(v,ns);return{v:v,q:q,cmp:G.bmode==='night'?q.avg:q.total}});
   var inB=items,over=[],under=[];
   if(b){
     inB=items.filter(function(i){return (!lo||i.cmp>=lo)&&(!hi||i.cmp<=hi)});
@@ -181,13 +193,16 @@ function search(){
   over.sort(function(x,y){return x.cmp-y.cmp});
   under.sort(function(x,y){return y.cmp-x.cmp});
   var h='<p class="sum"><b>'+dt+'</b> · '+ns.length+' malam · '+g+' orang'+(b?' · budget '+bl+unit:'')+'</p>';
+  if(!items.length&&blk.length){res.innerHTML=h+msgBox('Malam tahun baru wajib paket 2 malam','Villa yang kosong di tanggal ini wajib ambil paket minimal 2 malam. Coba ubah check-out jadi 2 malam.',askTxt)+'<p style="text-align:center"><button type="button" class="btn primary" id="ny2">Lihat paket 2 malam</button></p>';var n3=$('#ny2');if(n3)n3.onclick=function(){var f=$('#sf'),nyN=ns.filter(isNY)[0];G.ci=nyN;G.co=addDays(nyN,2);f.ci.value=G.ci;f.co.value=G.co;search()};return}
   if(!items.length){res.innerHTML=h+msgBox('Villa yang muat udah penuh di tanggal ini','Coba geser tanggalnya, atau chat admin. Kadang ada villa mitra yang belum masuk daftar.',askTxt);return}
   if(inB.length){h+='<div class="sec">'+inB.length+' villa tersedia'+(b?' sesuai budget':'')+'</div><div class="grid">'+inB.map(function(i){return card(i,ns,g,false)}).join('')+'</div>'}
   else if(b){var alt=over.length||under.length;h+=msgBox('Belum ada yang pas di range budget ini',alt?'Tapi ada opsi lain di bawah, cek dulu ya.':'Coba lebarin range budgetnya, atau chat admin buat opsi lain.',alt?null:askTxt)}
   if(under.length){h+='<div class="sec">Lebih hemat dari budget <span class="tag">di bawah '+rp(lo)+'</span></div><div class="grid">'+under.map(function(i){return card(i,ns,g,false)}).join('')+'</div>'}
   if(over.length){h+='<div class="sec">Sedikit di atas budget <span class="tag">maks +'+(Number(s.overPct)||0)+'%</span></div><div class="grid">'+over.map(function(i){return card(i,ns,g,true)}).join('')+'</div>'}
+  if(blk.length)h+='<div class="nyn">🎆 <b>'+blk.length+' villa lain</b> masih kosong, tapi di malam tahun baru <b>wajib paket minimal 2 malam</b>. <button type="button" class="btn sm" id="ny2">Lihat kalau 2 malam</button></div>';
   res.innerHTML=h;
   bindPhotos(res);
+  var n2=$('#ny2');if(n2)n2.onclick=function(){var f=$('#sf'),nyN=ns.filter(isNY)[0],a=nyN,bq=addDays(nyN,2);G.ci=a;G.co=bq;f.ci.value=a;f.co.value=bq;search()};
 }
 function bindPhotos(root){
   $$('.vc',root).forEach(function(c){var ph=$('.ph',c),idx=$('.phi',c);if(!ph||!idx)return;
@@ -210,7 +225,7 @@ function villaSlug(v){var vis=D.villas.filter(function(x){return x&&x.name&&x.ac
 function card(i,ns,g,isOver){
   var v=i.v,q=i.q,s=D.settings,ph=goodPhotos(v);
   var photos=ph.length?'<div class="phw"><div class="ph">'+ph.map(function(p,k){return '<img src="'+imgSrc(p)+'" alt="'+esc(v.name)+' foto '+(k+1)+'" loading="lazy">'}).join('')+'</div>'+(ph.length>1?'<button type="button" class="phb prev" data-ph="-1" aria-label="Foto sebelumnya">‹</button><button type="button" class="phb next" data-ph="1" aria-label="Foto berikutnya">›</button><div class="phn"><span class="phi">1</span>/'+ph.length+' foto</div>':'')+'</div>':'<div class="ph none">'+esc((v.name||'V').charAt(0))+'</div>';
-  var parts=[];if(q.c.weekday)parts.push(q.c.weekday+' weekday');if(q.c.semi)parts.push(q.c.semi+' semi weekend');if(q.c.weekend)parts.push(q.c.weekend+' weekend');if(q.c.high)parts.push(q.c.high+' high season');
+  var parts=[];if(q.c.weekday)parts.push(q.c.weekday+' weekday');if(q.c.semi)parts.push(q.c.semi+' semi weekend');if(q.c.weekend)parts.push(q.c.weekend+' weekend');if(q.c.high)parts.push(q.c.high+' high season');if(q.c.ny)parts.push(q.pkg?'paket tahun baru '+q.c.ny+' malam':q.c.ny+' malam tahun baru');
   var price=s.priceMode==='from'
     ?'<div class="price"><small>mulai dari</small>'+(discActive(v)?'<s class="old">'+rp(minRate(v))+'</s>':'')+'<b>'+rp(discActive(v)?Math.round(minRate(v)*(100-discActive(v))/100/10000)*10000:minRate(v))+'</b><small>per malam</small></div>'
     :'<div class="price"><small>Estimasi '+ns.length+' malam</small>'+(q.orig>q.total?'<s class="old">'+rp(q.orig)+'</s>':'')+'<b>'+rp(q.total)+'</b><small>'+parts.join(' · ')+'</small></div>';
@@ -555,6 +570,7 @@ function editVilla(id){
     '<label>Kapasitas maksimal<input data-n="capMax" inputmode="numeric" value="'+esc(v.capMax)+'" placeholder="dgn extra bed"></label>'+
     money(v.priceWeekday,'priceWeekday','Harga weekday','Min–Kam malam')+money(v.priceSemi,'priceSemi','Harga semi weekend','Jumat & malam sblm tgl merah')+
     money(v.priceWeekend,'priceWeekend','Harga weekend','Sabtu & Natal')+money(v.priceHigh,'priceHigh','Harga high season','opsional')+
+    '<div class="full privbox nybox"><div class="privh">🎆 Tahun baru <span class="opt">(malam tahun baru diatur di tab High Season & Tgl Merah)</span></div><div class="fg"><label class="full">Aturan malam tahun baru<select id="nyMin"><option value="1"'+(+v.nyMin===2?'':' selected')+'>Boleh 1 malam</option><option value="2"'+(+v.nyMin===2?' selected':'')+'>Wajib paket minimal 2 malam</option></select></label>'+money(v.nyPrice1,'nyPrice1','Harga 1 malam tahun baru','per malam, kosong = pakai harga high season')+money(v.nyPrice2,'nyPrice2','Harga paket 2 malam','TOTAL 2 malam')+'</div></div>'+
     '<div class="full privbox" style="background:#fff6f4;border-color:#f3cfc8"><div class="privh">🏷️ Promo / diskon <span class="opt">(opsional, tampil label "% OFF" & harga coret)</span></div><div class="fg"><label>Diskon (%)<input id="dcP" inputmode="numeric" value="'+(v.disc||'')+'" placeholder="misal 10"></label><label><span>Berlaku mulai <span class="opt">(malam)</span></span><input id="dcF" type="date" value="'+esc(v.discFrom||'')+'"></label><label><span>Sampai <span class="opt">(kosong = terus)</span></span><input id="dcT" type="date" value="'+esc(v.discTo||'')+'"></label></div></div>'+
     '<div class="full"><label style="margin-bottom:6px">Fasilitas</label><div class="pick" id="fac"></div><div class="row" style="margin-top:8px"><label style="flex:1"><input id="facIn" placeholder="Tambah fasilitas lain, lalu Enter"></label><button class="btn sm" id="facAdd" type="button">Tambah</button></div></div>'+
     '<label class="full"><span>Deskripsi singkat <span class="opt">(opsional)</span></span><textarea data-k="desc" rows="3" placeholder="Villa luas dengan kolam renang dan view gunung...">'+esc(v.desc)+'</textarea></label>'+
@@ -597,6 +613,7 @@ function editVilla(id){
     $$('[data-n]',m).forEach(function(i){v[i.dataset.n]=num(i.value)});
     $$('[data-m]',m).forEach(function(i){v[i.dataset.m]=num(i.value)});
     v.active=$('#act',m).checked;
+    if($('#nyMin',m)){if($('#nyMin',m).value==='2')v.nyMin=2;else delete v.nyMin}['nyPrice1','nyPrice2'].forEach(function(k){if(!v[k])delete v[k]});
     var dp=num($('#dcP',m).value);if(dp>0&&dp<90){v.disc=dp;v.discFrom=$('#dcF',m).value||'';v.discTo=$('#dcT',m).value||'';if(!v.discFrom)delete v.discFrom;if(!v.discTo)delete v.discTo}else{delete v.disc;delete v.discFrom;delete v.discTo}
     if(!v.rules)delete v.rules;
     if($('#oAcc',m)){var oa=$('#oAcc',m).value;if(oa)v.ownerAcc=oa;else delete v.ownerAcc}
@@ -731,7 +748,17 @@ function paneHol(p){
     $$('[data-sm]',sx).forEach(function(b){b.onclick=function(){A.sm=new Date(Date.UTC(y,mo-1+ +b.dataset.sm,1)).toISOString().slice(0,7);semiPanel()}});
     var c=$('#sxClr',sx);if(c)c.onclick=function(){if(!window.confirm('Hapus semua tanggal semi weekend tambahan?'))return;st.semiDates=[];markDirty();semiPanel()}}
   semiPanel();
-  var lb=document.createElement('div');lb.className='panel';p.appendChild(lb);p.appendChild(sx);var L=lebDays();
+  var nyp=document.createElement('div');nyp.className='panel';
+  function nyPanel(){var st=D.settings,sel=nyDates(),t=todayDS(),ym=A.nm||(sel.filter(function(d){return d>=t})[0]||t).slice(0,7),y=+ym.slice(0,4),mo=+ym.slice(5,7),first=ym+'-01',lead=(dow(first)+6)%7,h='';
+    for(var i=0;i<lead;i++)h+='<span></span>';for(var d=first;d.slice(0,7)===ym;d=addDays(d,1))h+='<button type="button" data-nyd="'+d+'"'+(d<t?' disabled':'')+' class="'+(sel.indexOf(d)>=0?'on':'')+'">'+(+d.slice(8))+'</button>';
+    var fut=sel.filter(function(d){return d>=t}).sort();
+    nyp.innerHTML='<h2>🎆 Malam tahun baru</h2><p class="hint">Klik malam yang dihitung <b>tahun baru</b>. Di malam ini berlaku aturan tiap villa: boleh 1 malam atau wajib paket minimal 2 malam, pakai harga tahun baru yang diisi di <b>Edit villa</b>. Default: malam 31 Des.</p>'+
+      '<div class="pcal nyc"><div class="pch"><button type="button" data-nm="-1">‹</button><b>'+new Date(Date.UTC(y,mo-1,1)).toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})+'</b><button type="button" data-nm="1">›</button></div><div class="pcg"><i>Sen</i><i>Sel</i><i>Rab</i><i>Kam</i><i>Jum</i><i>Sab</i><i>Min</i>'+h+'</div></div>'+
+      '<p class="hint" style="margin:10px 0 0">'+(fut.length?'<b>Malam tahun baru:</b> '+fut.map(function(d){return fmtD(d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}).join(', '):'Belum ada malam tahun baru dipilih.')+'</p>';
+    $$('[data-nyd]',nyp).forEach(function(b){b.onclick=function(){var a=nyDates().slice(),d=b.dataset.nyd,i=a.indexOf(d);if(i>=0)a.splice(i,1);else a.push(d);st.nyDates=a.sort();markDirty();nyPanel()}});
+    $$('[data-nm]',nyp).forEach(function(b){b.onclick=function(){A.nm=new Date(Date.UTC(y,mo-1+ +b.dataset.nm,1)).toISOString().slice(0,7);nyPanel()}})}
+  nyPanel();
+  var lb=document.createElement('div');lb.className='panel';p.appendChild(lb);p.appendChild(nyp);p.appendChild(sx);var L=lebDays();
   var ll=L.list.slice().sort().map(function(h){var a=addDays(h,-L.b),z=addDays(h,L.a),f=function(d){return fmtD(d,{weekday:'short',day:'numeric',month:'short',year:undefined})};
     return '<div class="it"><span><b>Lebaran '+fmtD(h,{weekday:'long'})+'</b><br><small class="hint">Harga weekend: malam '+f(a)+' s/d malam '+f(z)+' ('+(L.a+L.b+1)+' malam)</small></span><button class="btn sm danger" data-lebd="'+h+'">Hapus</button></div>'}).join('');
   lb.innerHTML='<h2>Lebaran (Idul Fitri)</h2><p class="hint">Semua malam dari <b>H-<input id="lebB" type="number" min="0" max="14" value="'+L.b+'" style="width:56px;display:inline-block;padding:3px 6px"></b> sampai <b>H+<input id="lebA" type="number" min="0" max="30" value="'+L.a+'" style="width:56px;display:inline-block;padding:3px 6px"></b> pakai <b>harga weekend</b>. H = hari pertama Idul Fitri. Kalau tanggalnya masuk rentang high season, tetep harga high season.</p>'+
