@@ -45,6 +45,7 @@ export async function onRequestPut({ request, env }) {
   if (user.role === 'mitra') mergeMitra(current, incoming, user, nowIso);
   else stampTeam(current, incoming, user, nowIso);
   if (user.role === 'staff') limitStaff(current, incoming, user);
+  if (user.role !== 'mitra') stampAssign(current, incoming, nowIso);
   stampCal(current, incoming, user, nowIso);
   const { items, changedIds } = describeChanges(current, incoming);
   // Tandai villa yang diubah: siapa & kapan
@@ -74,6 +75,17 @@ function limitStaff(current, incoming, user) {
       if (ob[id]) nb[id] = ob[id]; else delete nb[id];
     });
   }
+}
+
+// Kapan villa ditugaskan ke akun mitra/admin (ownerAcc berubah): diisi server, dipakai pengingat WA jadwal (lib/reminder.js).
+function stampAssign(current, incoming, nowIso) {
+  const cur = new Map((current.villas || []).map((v) => [v.id, v]));
+  incoming.villas.forEach((v) => {
+    const o = cur.get(v.id);
+    if (v.ownerAcc && (!o || o.ownerAcc !== v.ownerAcc)) v.assignedAt = nowIso;
+    else if (v.ownerAcc && o && o.assignedAt) v.assignedAt = o.assignedAt;
+    else delete v.assignedAt;
+  });
 }
 
 // Kapan jadwal villa terakhir diupdate (buat pengingat "udah lebih dari 6 hari belum update").
@@ -110,7 +122,7 @@ function stampTeam(current, incoming, user, nowIso) {
 
 // Akun mitra cuma boleh ngubah villa miliknya sendiri. Sisanya selalu diambil dari data di server.
 // Villa baru dari mitra selalu masuk status "pending" (menunggu verifikasi admin), mitra nggak bisa ngubah status sendiri.
-const LOCKED = ['status', 'rejectNote', 'notDup', 'rejectedAt', 'photosCleaned'];
+const LOCKED = ['status', 'rejectNote', 'notDup', 'rejectedAt', 'photosCleaned', 'assignedAt'];
 function mergeMitra(current, incoming, user, nowIso) {
   const own = (v) => v && v.ownerAcc === user.id;
   const cur = new Map((current.villas || []).map((v) => [v.id, v]));
@@ -127,7 +139,7 @@ function mergeMitra(current, incoming, user, nowIso) {
   }
   for (const v of incoming.villas) {
     if (cur.has(v.id)) continue;
-    const x = { ...v, ownerAcc: user.id, status: 'pending', createdBy: user.name, createdById: user.id, createdAt: nowIso };
+    const x = { ...v, ownerAcc: user.id, status: 'pending', createdBy: user.name, createdById: user.id, createdAt: nowIso, assignedAt: nowIso };
     delete x.rejectNote; delete x.notDup; delete x.rejectedAt; delete x.photosCleaned;
     villas.push(x); // villa baru
   }

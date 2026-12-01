@@ -158,6 +158,7 @@ export async function villaPost({ request, env }) {
     while (villas.some((x) => x.id === villa.id)) villa.id = Math.random().toString(36).slice(2, 9);
     const nowIso = new Date().toISOString();
     Object.assign(villa, { createdAt: nowIso, updatedBy: BOT.name, updatedAt: nowIso, calAt: nowIso, calBy: BOT.name });
+    if (villa.ownerAcc) villa.assignedAt = nowIso;
     const next = { ...current, villas: [...villas, villa], rev: (current.rev || 0) + 1, savedAt: nowIso, savedBy: BOT.name };
     const stamp = nowIso.slice(0, 13);
     const put = await env.BUCKET.put(DATA_KEY, JSON.stringify(next), {
@@ -224,7 +225,7 @@ export async function villaPut({ request, env }) {
     const LBL = { bedrooms: 'kamar', bathrooms: 'kamar mandi', capMax: 'max orang', priceWeekday: 'weekday', priceSemi: 'semi weekend', priceWeekend: 'weekend', priceHigh: 'high season', location: 'lokasi', facilities: 'fasilitas' };
     const ubah = Object.keys(patch).filter((k) => JSON.stringify(old[k]) !== JSON.stringify(patch[k])).map((k) => k === 'facilities' ? LBL[k] : LBL[k] + ' ' + (old[k] || '-') + ' -> ' + patch[k]);
     const setMitra = m.acc && !villas[i].ownerAcc;
-    if (setMitra) v.ownerAcc = m.acc.id;
+    if (setMitra) { v.ownerAcc = m.acc.id; v.assignedAt = nowIso; }
     const next = { ...current, villas: villas.map((x, k) => (k === i ? v : x)), rev: (current.rev || 0) + 1, savedAt: nowIso, savedBy: BOT.name };
     const put = await env.BUCKET.put(DATA_KEY, JSON.stringify(next), {
       onlyIf: { etagMatches: obj.etag },
