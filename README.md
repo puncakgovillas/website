@@ -77,3 +77,14 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 
 ## Harga setor (rahasia)
 `setor.json` di R2 (endpoint `/api/setor`): `setorWd`, `setorSemi`, `setorWe`, `setorHs`, `setorNote` per villa. Nggak pernah masuk data publik. Bisa dilihat/diubah pemilik, semua akun admin (staff), dan mitra (cuma villanya sendiri).
+
+## Notifikasi jadwal ke pemilik & mitra (`lib/notif.js`)
+Cron tiap 10 menit (`*/10 * * * *`). Aturan:
+1. Villa baru masuk → kabar ke pemilik + akun pengelolanya ("isi jadwal dalam 6 jam").
+2. 6 jam setelah masuk, jadwal belum pernah diisi / diklik "Udah dicek" → pengingat pertama.
+3. Selanjutnya ikut aturan `settings.calDays` (default 6 hari): villa yang lewat batas diingetin tiap hari jam 09.00 WIB sampai diupdate (mitra dapat daftar villanya, pemilik dapat rekap per mitra).
+- Saluran: pemilik → grup Telegram Kantor PGV (lewat Worker konten) + WhatsApp. Mitra/admin → WhatsApp.
+- WhatsApp lewat **Fonnte**: isi secret `FONNTE_TOKEN` di Cloudflare. Tanpa token, notif cuma ke Telegram.
+- No. WA pemilik: Pengaturan → 🔔 Notifikasi jadwal (R2 `notif.json`). No. WA tiap akun: Pengaturan → Akun admin (field `wa` di `admins.json`). Dua-duanya rahasia, nggak masuk data publik.
+- Villa yang udah ada sebelum fitur nyala nggak dianggap "baru masuk" (`notif.json` → `startedAt`).
+- Tab Tanggal Terisi: pilihan per mitra + panel "Status jadwal per mitra" (⚠️ lewat batas, 🆕 villa baru belum isi jadwal).
