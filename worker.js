@@ -12,7 +12,7 @@ import * as bot from './functions/api/bot.js';
 import * as reminder from './functions/api/reminder.js';
 import { cleanRejectedPhotos } from './lib/cleanup.js';
 import { runReminders } from './lib/reminder.js';
-import { handleSeo, loadSite, homeSeoBlock, HOME_LD } from './lib/seo.js';
+import { handleSeo, loadSite, homeSeoBlock, HOME_LD, homeTitle, homeDesc } from './lib/seo.js';
 
 const HF_OK = /^\/hf\/Xenova\/clip-vit-base-patch32\/resolve\/main\/[A-Za-z0-9_./-]+$/;
 async function hfProxy(request, url, ctx) {
@@ -45,9 +45,10 @@ function pick(mod, method) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // www -> tanpa www
-    if (url.hostname === 'www.puncakgovillas.com') {
+    // www -> tanpa www, http -> https (biar Google cuma index 1 versi alamat)
+    if (url.hostname === 'www.puncakgovillas.com' || (url.protocol === 'http:' && url.hostname === 'puncakgovillas.com' && (request.method === 'GET' || request.method === 'HEAD'))) {
       url.hostname = 'puncakgovillas.com';
+      url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
     const mod = ROUTES[url.pathname];
@@ -76,6 +77,9 @@ export default {
       try {
         const site = await loadSite(env);
         let html = await res.text();
+        const at = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        html = html.replace(/<title>[^<]*<\/title>/, '<title>' + at(homeTitle(site)) + '</title>')
+          .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + at(homeDesc(site)) + '">');
         html = html.replace('</head>', '<link rel="canonical" href="https://puncakgovillas.com/">\n<script type="application/ld+json">' + JSON.stringify(HOME_LD(site)).replace(/</g, '\\u003c') + '</script>\n</head>')
           .replace('</body>', homeSeoBlock(site) + '\n</body>');
         return new Response(html, { status: res.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=120' } });
