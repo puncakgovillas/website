@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261203c';
+var APP_VER='20261203d';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -223,7 +223,7 @@ function bindNameSearch(){var q=$('#vq'),l=$('#vql');if(!q)return;var hits=[];
   document.addEventListener('click',function(e){if(!e.target.closest('#nsr'))l.hidden=true})}
 function visVillas(){return D.villas.filter(function(v){return v&&v.name&&v.active!==false&&!v.status})}
 function quickDates(){var t=todayDS(),w=dow(t),sat=addDays(t,(6-w+7)%7||(w===6?0:7));if(w===6)sat=t;var fri=addDays(sat,-1);
-  return [['Malam ini',t,addDays(t,1)],['Besok',addDays(t,1),addDays(t,2)],['Weekend ini',w===6||w===0?t:fri,addDays(sat,1)],['Weekend depan',addDays(fri,7),addDays(sat,8)]].map(function(q){if(q[1]<t)q[1]=t;if(q[2]<=q[1])q[2]=addDays(q[1],1);return q})}
+  return [['Malam ini',t,addDays(t,1)],['Besok',addDays(t,1),addDays(t,2)],['Weekend ini',sat,addDays(sat,1)],['Weekend depan',addDays(sat,7),addDays(sat,8)]].map(function(q){if(q[1]<t)q[1]=t;if(q[2]<=q[1])q[2]=addDays(q[1],1);return q})}
 function hasF(v,re){return re.test((v.facilities||[]).join(' ')+' '+(v.desc||''))}
 function homeSections(){var vs=visVillas(),s=D.settings;
   var cats=[['🏊','Kolam renang','/villa-kolam-renang-puncak',vs.filter(function(v){return hasF(v,/kolam|pool|renang/i)}).length],['👨‍👩‍👧‍👦','Rombongan 50+','/villa-rombongan-puncak',vs.filter(function(v){return capOf(v)>=50}).length],['🎤','Ada karaoke','/villa-karaoke-puncak',vs.filter(function(v){return hasF(v,/karaoke/i)}).length],['💸','Harga hemat','/villa-murah-puncak',0],['🏡','Semua villa','/villa',vs.length]];
