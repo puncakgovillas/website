@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261203a';
+var APP_VER='20261203b';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -121,7 +121,7 @@ function renderGuest(){if(isMitraDevice()){renderMitraBlock();return}
   app.innerHTML=
    (dirty?'<div class="draftbar">Ini preview. Perubahan belum disimpan. <a href="/admin">Balik ke admin</a></div>':'')+
    '<header class="hero" style="background-image:linear-gradient(180deg,rgba(12,34,22,.78) 0%,rgba(12,34,22,.55) 45%,rgba(16,44,28,.75) 100%),url(&quot;'+BG+'&quot;)"><div class="wrap"><div class="logo"><img src="'+LOGO+'" alt="'+esc(s.brand)+'"></div><h1>Cari villa yang kosong<br>di tanggal kamu</h1><p>'+esc(s.tagline)+'</p><div class="htrust"><span>🏡 <b>'+visVillas().length+'</b> villa di Puncak</span><span>🏢 Kantor sendiri di Puncak</span><span>💬 Booking via WhatsApp</span></div></div></header>'+
-   promoBanner()+'<main class="wrap"><form id="sf" class="search" novalidate>'+
+   '<main class="wrap"><form id="sf" class="search" novalidate>'+
      '<div class="sfh"><b>🔎 Cek villa yang kosong</b><span>Isi 3 kolom ini, langsung keluar villa yang available + harganya</span></div>'+
      '<label class="fd"><span class="fl">📅 Check-in</span><input type="date" name="ci" min="'+t+'" value="'+esc(G.ci)+'"></label>'+
      '<label class="fd"><span class="fl">📅 Check-out</span><input type="date" name="co" min="'+(G.ci?addDays(G.ci,1):addDays(t,1))+'" value="'+esc(G.co)+'"></label>'+
@@ -129,9 +129,11 @@ function renderGuest(){if(isMitraDevice()){renderMitraBlock();return}
      '<label class="budget"><span>Range budget <span class="opt">(opsional, boleh isi salah satu)</span></span><div class="bud"><span>Rp</span><input name="bmin" inputmode="numeric" placeholder="2.000.000" aria-label="Budget dari" value="'+esc(G.bmin)+'"><em class="dash">–</em><input name="bmax" inputmode="numeric" placeholder="5.000.000" aria-label="Budget sampai" value="'+esc(G.bmax)+'"><select name="bmode"><option value="night"'+(G.bmode==='night'?' selected':'')+'>per malam</option><option value="total"'+(G.bmode==='total'?' selected':'')+'>total</option></select></div></label>'+
      '<button class="btn primary big" type="submit">🔍 Cari Villa</button>'+
      '<div class="qd"><span>Pilih cepat:</span>'+quickDates().map(function(q,i){return '<button type="button" data-qd="'+i+'">'+q[0]+'</button>'}).join('')+'</div>'+
-   '</form><section id="res"></section>'+homeSections()+'</main>'+
+   '</form>'+
+   '<div class="nsr" id="nsr"><label class="nsb"><span aria-hidden="true">🏡</span><input id="vq" type="search" autocomplete="off" placeholder="Udah tahu villanya? Cari nama villa di sini…" aria-label="Cari nama villa"></label><div class="nsl" id="vql" hidden></div></div>'+
+   '</main>'+promoBanner()+'<main class="wrap"><section id="res"></section>'+homeSections()+'</main>'+
    '<section class="wrap office"><div class="oc"><img src="'+OFFICE+'" alt="Kantor PuncakGoVillas" loading="lazy"><div class="ot"><span class="k">Kantor kami</span><h2>Bukan cuma online</h2><p>PuncakGoVillas punya kantor sendiri di Puncak, Komplek Bukit Danau Villa Brajamusti. Selain sewa villa, kami juga bisa bantu kebutuhan liburan kamu.</p><div class="chips"><span>Sewa villa</span><span>Catering</span><span>Sewa extra bed</span><span>Obat kolam</span><span>Travel agent</span><span>Travel umroh</span><span>Sewa mobil</span><span>Organ tunggal</span><span>Private DJ</span><span>Balon floaties</span><span>Kambing guling</span></div><div class="obtn"><a class="btn sm" href="https://maps.app.goo.gl/KjFYkLuF5RmEm21w7" target="_blank" rel="noopener">Lihat di Google Maps</a><a class="btn sm rev" href="'+REVIEW+'" target="_blank" rel="noopener">⭐ Kasih ulasan di Google</a></div></div></div></section>'+'<section class="wrap revc"><div><b>Udah pernah nginep bareng kami?</b><span>Bantu tamu lain dengan kasih ulasan di Google, cuma 1 menit 🙏</span></div><a class="btn rev" href="'+REVIEW+'" target="_blank" rel="noopener">⭐ Tulis ulasan</a></section><footer class="wrap foot">Harga di atas estimasi. Ketersediaan dan harga final dikonfirmasi lewat WhatsApp.'+(s.wa?' <a href="'+waLink('Halo '+s.brand+', saya mau tanya villa')+'" target="_blank" rel="noopener">Chat admin</a>':'')+'</footer>'+(s.wa?'<a class="fwa" href="'+waLink('Halo '+s.brand+', saya mau tanya villa')+'" target="_blank" rel="noopener" aria-label="Chat WhatsApp"><svg viewBox="0 0 32 32" width="26" height="26" fill="#fff"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 2 6.8L3.2 29l6.8-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-2 0-3.9-.6-5.5-1.6l-.4-.2-4 1.2 1.3-3.9-.3-.4a10.4 10.4 0 1 1 8.9 4.9zm5.7-7.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.5 8.5 0 0 1-4.2-3.7c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1 2.1 3.2 5.1 4.5c1.9.8 2.6.9 3.6.7.6-.1 1.8-.7 2-1.4s.3-1.3.2-1.4-.3-.2-.6-.3z"/></svg><span>Chat admin</span></a>':'');
-  startPromoTimer();
+  startPromoTimer();bindNameSearch();
   $$('[data-pd]').forEach(function(b){b.onclick=function(){var f=$('#sf');G.ci=b.dataset.pd;G.co=addDays(G.ci,1);f.ci.value=G.ci;f.co.value=G.co;f.co.min=G.co;if(!num(f.g.value)){f.scrollIntoView({behavior:'smooth',block:'center'});f.g.focus();toast('Tanggal promo dipilih. Isi jumlah orang, lalu Cari Villa');return}f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))}});
   var f=$('#sf');
   f.ci.addEventListener('change',function(){G.ci=f.ci.value;if(G.ci){f.co.min=addDays(G.ci,1);if(!G.co||G.co<=G.ci){G.co=addDays(G.ci,1);f.co.value=G.co}}});
@@ -155,6 +157,16 @@ function promoBanner(){var ps=activePromos();if(!ps.length)return '';
 var PROMO_T=null;
 function startPromoTimer(){clearInterval(PROMO_T);if(!$$('.cd[data-end]').length)return;function tick(){var els=$$('.cd[data-end]');if(!els.length){clearInterval(PROMO_T);return}els.forEach(function(el){var ms=+el.dataset.end-Date.now();if(ms<=0){el.innerHTML='<span><b>Selesai</b></span>';return}
   var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),sc=Math.floor(ms%6e4/1e3);el.innerHTML=[[d,'Hari'],[h,'Jam'],[m,'Menit'],[sc,'Detik']].map(function(x){return '<span><b>'+String(x[0]).padStart(2,'0')+'</b>'+x[1]+'</span>'}).join('')})}tick();PROMO_T=setInterval(tick,1000)}
+function nsNorm(x){return String(x||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function bindNameSearch(){var q=$('#vq'),l=$('#vql');if(!q)return;var hits=[];
+  function show(){var t=nsNorm(q.value).replace(/^villa\s*/,'').replace(/\bpgv\b\s*/,'');if(!t){l.hidden=true;l.innerHTML='';return}
+    var ws=t.split(' ');hits=visVillas().filter(function(v){var h=nsNorm(v.name+' '+(v.location||''));return ws.every(function(w){return h.indexOf(w)>=0})});
+    hits.sort(function(a,b){var an=nsNorm(a.name).indexOf(ws[0]),bn=nsNorm(b.name).indexOf(ws[0]);return (an<0?99:an)-(bn<0?99:bn)});
+    l.innerHTML=hits.length?hits.slice(0,8).map(function(v){var ph=goodPhotos(v)[0],src=ph?imgSrc(ph):'';return '<a href="/villa/'+villaSlug(v)+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':'<i>🏡</i>')+'<span><b>'+esc(v.name)+'</b><small>'+esc(v.location||'Puncak')+(v.bedrooms?' · '+v.bedrooms+' kamar':'')+(capOf(v)?' · maks '+capOf(v)+' org':'')+'</small></span></a>'}).join('')+(hits.length>8?'<p>+'+(hits.length-8)+' villa lain, ketik lebih spesifik</p>':''):'<p>Villa "'+esc(q.value)+'" nggak ketemu. Coba nama lain, atau cari pakai tanggal di atas.</p>';
+    l.hidden=false}
+  q.addEventListener('input',show);q.addEventListener('focus',show);
+  q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(hits[0]&&q.value.trim())location.href='/villa/'+villaSlug(hits[0])}if(e.key==='Escape'){l.hidden=true;q.blur()}});
+  document.addEventListener('click',function(e){if(!e.target.closest('#nsr'))l.hidden=true})}
 function visVillas(){return D.villas.filter(function(v){return v&&v.name&&v.active!==false&&!v.status})}
 function quickDates(){var t=todayDS(),w=dow(t),sat=addDays(t,(6-w+7)%7||(w===6?0:7));if(w===6)sat=t;var fri=addDays(sat,-1);
   return [['Malam ini',t,addDays(t,1)],['Besok',addDays(t,1),addDays(t,2)],['Weekend ini',w===6||w===0?t:fri,addDays(sat,1)],['Weekend depan',addDays(fri,7),addDays(sat,8)]].map(function(q){if(q[1]<t)q[1]=t;if(q[2]<=q[1])q[2]=addDays(q[1],1);return q})}

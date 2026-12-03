@@ -312,3 +312,23 @@ select.ra{width:auto;max-width:190px;padding:6px 8px;font-size:13px;border-radiu
 .obtn{display:flex;flex-wrap:wrap;gap:8px}.btn.rev{background:#fff7e0;color:#7a5200;border:1px solid #f2c94c}.btn.rev:hover{background:#ffefbf}
 .revc{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#fffaf0,#fff3d6);border:1px solid #f4dfa3;border-radius:18px;padding:16px 18px}
 .revc b{display:block;font-size:16px;color:var(--ink)}.revc span{font-size:13.5px;color:var(--muted)}
+
+/* v3: form di paling atas & lebih besar, cari nama villa */
+.search{padding:22px;gap:16px}
+.sfh b{font-size:21px}.sfh span{font-size:14px}
+.search .fl,.search .budget>span{font-size:15.5px}
+.search input[type=date],.search .bud input,.search .bud select{min-height:52px;font-size:17px}
+.search .btn.big{min-height:56px;font-size:18px}
+.nsr{position:relative;margin:14px 0 6px;z-index:3}
+.nsb{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:0 14px;box-shadow:0 6px 18px rgba(24,38,29,.08)}
+.nsb:focus-within{border-color:var(--green);box-shadow:0 0 0 4px rgba(31,74,51,.12)}
+.nsb span{font-size:20px}.nsb input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16.5px;padding:15px 0;color:var(--ink)}
+.nsl{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(24,38,29,.18);overflow:hidden;max-height:70vh;overflow-y:auto}
+.nsl a{display:flex;align-items:center;gap:12px;padding:10px 12px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}.nsl a:hover{background:var(--bg)}
+.nsl img,.nsl i{width:64px;height:46px;border-radius:10px;object-fit:cover;flex:none;background:var(--bg);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}
+.nsl b{display:block;font-size:15px}.nsl small{color:var(--muted);font-size:12.5px}.nsl p{margin:0;padding:12px 14px;color:var(--muted);font-size:13.5px}
+main.wrap+.promo{margin-top:10px}
+@media(max-width:759px){.hero{padding:22px 0 84px}.hero .wrap>p{display:none}.logo img{height:64px}.hero h1{font-size:25px;margin:6px 0}}
+.nsr label.nsb{display:flex;flex-direction:row;align-items:center;margin:0}
+.nsr .nsb input{border:0!important;box-shadow:none!important;background:transparent!important;width:auto;margin:0;min-height:0;border-radius:0}
+.nsr{z-index:20}
