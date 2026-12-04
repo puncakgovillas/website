@@ -387,3 +387,7 @@ main.wrap+.promo{margin-top:10px}
 .bin input{flex:1;border:1.5px solid var(--line);border-radius:999px;padding:10px 14px;font-size:15px;margin:0}
 .bin button{width:42px;height:42px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:16px;cursor:pointer}
 @media(max-width:520px){.bot.on{left:12px;right:12px;bottom:12px}.bot.on .bpan{width:100%}}
+.dpl{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.dpr{display:grid;grid-template-columns:150px 170px 190px 1fr auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.dpr.old{opacity:.55}.dpr .dpa{font-size:11.5px}
+@media(max-width:760px){.dpr{grid-template-columns:1fr 1fr}.dpr .dpa,.dpr input[data-dpl]{grid-column:span 2}}

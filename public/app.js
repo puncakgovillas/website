@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261203d';
+var APP_VER='20261204a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -72,7 +72,9 @@ function isXmas(ds){var md=ds.slice(5);return md==='12-24'||md==='12-25'}
    high season (rentang di admin) > Natal (malam 24 & 25 Des = weekend) > Sabtu = weekend >
    Jumat, atau malam sebelum tanggal merah (Minggu–Kamis) = semi weekend > sisanya weekday */
 function isSemiX(ds){var a=(D.settings||{}).semiDates;return Array.isArray(a)&&a.indexOf(ds)>=0}
-function dayType(ds){var w=dow(ds);
+/* Harga tanggal khusus (Pengaturan > High season & tanggal merah): {date, base, adj}. Paling kuat, ngalahin high season dll. Sama dengan lib/pricing.js */
+function dpRule(ds){var a=(D.settings||{}).datePrices;if(!Array.isArray(a))return null;for(var i=0;i<a.length;i++)if(a[i]&&a[i].date===ds)return a[i];return null}
+function dayType(ds){var w=dow(ds),dr=dpRule(ds);if(dr)return dr.base||'weekend';
   if(isHigh(ds))return 'high';
   if(isXmas(ds)||isLeb(ds)||w===6)return 'weekend';
   if(w===5||isHol(addDays(ds,1))||isSemiX(ds))return 'semi';
@@ -88,8 +90,9 @@ function promoPc(ds,v){var m=0;promoList().forEach(function(p){m=Math.max(m,prom
 function discOn(v,ds){return Math.max(villaDisc(v,ds),promoPc(ds,v))}
 function discActive(v){var pc=+v.disc||0;if(pc<=0||pc>=90)return 0;if(v.discTo&&v.discTo<todayDS())return 0;return pc}
 function rate(v,ds){var r=baseRate(v,ds),pc=discOn(v,ds);if(pc&&r.p)return{p:Math.round(r.p*(100-pc)/100/10000)*10000,t:r.t,o:r.p,pc:pc};return r}
-function baseRate(v,ds){var t=dayType(ds);
-  if(t==='high'){if(v.priceHigh)return{p:v.priceHigh,t:'high'};t=dow(ds)===6||isXmas(ds)||isLeb(ds)?'weekend':(dow(ds)===5||isHol(addDays(ds,1))||isSemiX(ds)?'semi':'weekday')}
+function baseRate(v,ds){var r=baseRate0(v,ds),dr=dpRule(ds),adj=dr?+dr.adj||0:0;if(adj&&r.p)return{p:Math.max(0,r.p+adj),t:r.t,adj:adj};return r}
+function baseRate0(v,ds){var t=dayType(ds);
+  if(t==='high'){if(v.priceHigh)return{p:v.priceHigh,t:'high'};var dr0=dpRule(ds);t=dr0?'weekend':dow(ds)===6||isXmas(ds)||isLeb(ds)?'weekend':(dow(ds)===5||isHol(addDays(ds,1))||isSemiX(ds)?'semi':'weekday')}
   if(t==='weekend'&&v.priceWeekend)return{p:v.priceWeekend,t:'weekend'};
   if(t==='weekend'||t==='semi'){var sp=semiPrice(v);if(sp)return{p:sp,t:'semi'}}
   return{p:v.priceWeekday||v.priceWeekend||0,t:'weekday'};
@@ -815,6 +818,20 @@ function paneHol(p){
     $$('[data-sm]',sx).forEach(function(b){b.onclick=function(){A.sm=new Date(Date.UTC(y,mo-1+ +b.dataset.sm,1)).toISOString().slice(0,7);semiPanel()}});
     var c=$('#sxClr',sx);if(c)c.onclick=function(){if(!window.confirm('Hapus semua tanggal semi weekend tambahan?'))return;st.semiDates=[];markDirty();semiPanel()}}
   semiPanel();
+  var dp=document.createElement('div');dp.className='panel';
+  function dpPanel(){var st=D.settings,t=todayDS();if(!Array.isArray(st.datePrices))st.datePrices=[];var a=st.datePrices;if(!dp._s){dp._s=1;a.sort(function(x,y){return x.date<y.date?-1:1})}
+    var BT=[['weekend','Harga weekend'],['semi','Harga semi weekend'],['weekday','Harga weekday'],['high','Harga high season']];
+    dp.innerHTML='<h2>Harga tanggal khusus</h2><p class="hint">Atur harga malam tertentu, misal malam Natal. Ini <b>paling kuat</b>: ngalahin high season, Lebaran & aturan lain di tanggal itu. Pilih dasar harganya, lalu isi tambah/kurang (pakai minus buat ngurangin, contoh <b>-500000</b>). Berlaku buat semua villa. Diskon promo tetap dihitung setelahnya.</p>'+
+      (a.length?'<div class="dpl">'+a.map(function(r,i){return '<div class="dpr'+(r.date<t?' old':'')+'"><input type="date" data-dpd="'+i+'" value="'+esc(r.date||'')+'"><select data-dpb="'+i+'">'+BT.map(function(b){return '<option value="'+b[0]+'"'+((r.base||'weekend')===b[0]?' selected':'')+'>'+b[1]+'</option>'}).join('')+'</select><label class="dpa">Tambah/kurang Rp<input type="text" inputmode="numeric" data-dpa="'+i+'" value="'+(+r.adj?(r.adj<0?'-':'')+Math.abs(+r.adj).toLocaleString('id-ID'):'0')+'"></label><input type="text" placeholder="Keterangan (opsional)" data-dpl="'+i+'" value="'+esc(r.label||'')+'"><button type="button" class="btn sm danger" data-dpx="'+i+'">Hapus</button></div>'}).join('')+'</div>':'<p class="muted">Belum ada tanggal khusus.</p>')+
+      '<button type="button" class="btn sm" id="dpAdd">+ Tambah tanggal</button>';
+    function pn(x){var neg=/^\s*-/.test(x);var n=+String(x).replace(/[^0-9]/g,'')||0;return neg?-n:n}
+    $$('[data-dpd]',dp).forEach(function(e){e.onchange=function(){a[+e.dataset.dpd].date=e.value;markDirty();dpPanel()}});
+    $$('[data-dpb]',dp).forEach(function(e){e.onchange=function(){a[+e.dataset.dpb].base=e.value;markDirty()}});
+    $$('[data-dpa]',dp).forEach(function(e){e.onchange=function(){a[+e.dataset.dpa].adj=pn(e.value);markDirty();dpPanel()}});
+    $$('[data-dpl]',dp).forEach(function(e){e.oninput=function(){a[+e.dataset.dpl].label=e.value;markDirty()}});
+    $$('[data-dpx]',dp).forEach(function(e){e.onclick=function(){a.splice(+e.dataset.dpx,1);markDirty();dpPanel()}});
+    $('#dpAdd',dp).onclick=function(){a.push({date:t,base:'weekend',adj:0,label:''});markDirty();dpPanel()}}
+  dpPanel();
   var nyp=document.createElement('div');nyp.className='panel';
   function nyPanel(){var st=D.settings,sel=nyDates(),t=todayDS(),ym=A.nm||(sel.filter(function(d){return d>=t})[0]||t).slice(0,7),y=+ym.slice(0,4),mo=+ym.slice(5,7),first=ym+'-01',lead=(dow(first)+6)%7,h='';
     for(var i=0;i<lead;i++)h+='<span></span>';for(var d=first;d.slice(0,7)===ym;d=addDays(d,1))h+='<button type="button" data-nyd="'+d+'"'+(d<t?' disabled':'')+' class="'+(sel.indexOf(d)>=0?'on':'')+'">'+(+d.slice(8))+'</button>';
@@ -825,7 +842,7 @@ function paneHol(p){
     $$('[data-nyd]',nyp).forEach(function(b){b.onclick=function(){var a=nyDates().slice(),d=b.dataset.nyd,i=a.indexOf(d);if(i>=0)a.splice(i,1);else a.push(d);st.nyDates=a.sort();markDirty();nyPanel()}});
     $$('[data-nm]',nyp).forEach(function(b){b.onclick=function(){A.nm=new Date(Date.UTC(y,mo-1+ +b.dataset.nm,1)).toISOString().slice(0,7);nyPanel()}})}
   nyPanel();
-  var lb=document.createElement('div');lb.className='panel';p.appendChild(lb);p.appendChild(nyp);p.appendChild(sx);var L=lebDays();
+  var lb=document.createElement('div');lb.className='panel';p.appendChild(lb);p.appendChild(nyp);p.appendChild(sx);p.appendChild(dp);var L=lebDays();
   var ll=L.list.slice().sort().map(function(h){var a=addDays(h,-L.b),z=addDays(h,L.a),f=function(d){return fmtD(d,{weekday:'short',day:'numeric',month:'short',year:undefined})};
     return '<div class="it"><span><b>Lebaran '+fmtD(h,{weekday:'long'})+'</b><br><small class="hint">Harga weekend: malam '+f(a)+' s/d malam '+f(z)+' ('+(L.a+L.b+1)+' malam)</small></span><button class="btn sm danger" data-lebd="'+h+'">Hapus</button></div>'}).join('');
   lb.innerHTML='<h2>Lebaran (Idul Fitri)</h2><p class="hint">Semua malam dari <b>H-<input id="lebB" type="number" min="0" max="14" value="'+L.b+'" style="width:56px;display:inline-block;padding:3px 6px"></b> sampai <b>H+<input id="lebA" type="number" min="0" max="30" value="'+L.a+'" style="width:56px;display:inline-block;padding:3px 6px"></b> pakai <b>harga weekend</b>. H = hari pertama Idul Fitri. Kalau tanggalnya masuk rentang high season, tetep harga high season.</p>'+
@@ -845,7 +862,7 @@ function paneHol(p){
   var list=vis.map(function(h){var y=h.date.slice(0,4),hd=y!==yr?'<div class="yh">'+y+'</div>':'';yr=y;var eve=addDays(h.date,-1),w=dow(h.date),et=dayType(eve);
     var eff=w===0||w===6?'jatuh di akhir pekan, harga nggak berubah':(et==='semi'?'malam '+fmtD(eve,{weekday:'short',day:'numeric',month:'short',year:undefined})+' jadi <b>semi weekend</b>':et==='weekend'?'malam sebelumnya udah harga weekend':et==='high'?'malam sebelumnya udah high season':'');
     return hd+'<div class="it"><span><b>'+fmtD(h.date,{weekday:'short'})+'</b> · '+esc(h.label||'Tanggal merah')+'<br><small class="hint">'+eff+'</small></span><button class="btn sm danger" data-hold="'+h.date+'">Hapus</button></div>'}).join('');
-  box.innerHTML='<h2>Tanggal merah</h2><p class="hint">Aturan harga per malam:<br>• <b>Minggu–Kamis</b> = weekday<br>• <b>Jumat</b> = semi weekend<br>• <b>Sabtu</b> = weekend<br>• Tanggal merah di hari kerja → <b>malam sebelumnya</b> jadi semi weekend<br>• <b>Natal</b> (malam 24 & 25 Des) = weekend<br>• <b>Tanggal tambahan semi weekend</b> (atur di bawah) = semi weekend<br>• <b>Lebaran</b> (H-'+lebDays().b+' s/d H+'+lebDays().a+') = weekend<br>• Rentang <b>high season</b> di atas (misal tahun baru) ngalahin semuanya</p>'+
+  box.innerHTML='<h2>Tanggal merah</h2><p class="hint">Aturan harga per malam:<br>• <b>Minggu–Kamis</b> = weekday<br>• <b>Jumat</b> = semi weekend<br>• <b>Sabtu</b> = weekend<br>• Tanggal merah di hari kerja → <b>malam sebelumnya</b> jadi semi weekend<br>• <b>Natal</b> (malam 24 & 25 Des) = weekend<br>• <b>Tanggal tambahan semi weekend</b> (atur di bawah) = semi weekend<br>• <b>Lebaran</b> (H-'+lebDays().b+' s/d H+'+lebDays().a+') = weekend<br>• Rentang <b>high season</b> di atas (misal tahun baru) ngalahin aturan di atasnya<br>• <b>Harga tanggal khusus</b> ngalahin semuanya</p>'+
     (miss.length?'<div class="note" style="margin-bottom:12px">Ada '+miss.length+' libur nasional (SKB 3 Menteri) yang belum masuk. <button class="btn sm" id="holFill">Masukin semua</button></div>':'')+
     '<div class="row"><label>Nama<input id="holL" placeholder="Idulfitri / cuti bersama"></label><label>Tanggal<input type="date" id="holD"></label><button class="btn primary" id="holA">Tambah</button></div><div id="holE" class="err"></div>'+
     '<div class="rl" style="margin-top:14px">'+(list||'<p class="hint" style="margin:0">Belum ada tanggal merah.</p>')+'</div>'+
