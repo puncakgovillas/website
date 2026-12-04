@@ -80,6 +80,7 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 
 ## Pengingat WhatsApp jadwal (mitra) via Fonnte
 - Tiap 10 menit (Cron `*/10 * * * *`, `lib/reminder.js`) Worker cek semua villa yang **dipegang akun mitra** (`ownerAcc` = id mitra): diupload mitra sendiri, atau diupload Karyawan AI / admin lalu ditugaskan ke mitra (mitra yang bertanggung jawab ngisi jadwal). Dihitung belum diupdate kalau `calAt` nggak lebih baru dari waktu upload / penugasan (`assignedAt`, diisi server tiap `ownerAcc` berubah) dan nggak ada tanggal terisi dari hari ini ke depan. Villa ditolak / disembunyikan nggak ikut.
+- Juga diingetin kalau jadwal villanya udah lebih dari `settings.calDays` hari (default 6) nggak diupdate, aturan yang sama dengan peringatan di halaman admin. Villa kayak gini ikut jatah 1 WA per hari (nggak bikin WA tambahan di hari yang sama).
 - 1 jam setelah upload atau penugasan: kirim 1 WA ke mitra berisi daftar villa yang belum diupdate. Habis itu diulang tiap hari (maks 1 WA per mitra per ~23 jam) sampai semua villanya diupdate. Jam tenang 21.00-07.00 WIB (ditunda ke pagi).
 - Nomor WA mitra diisi di Pengaturan -> Akun admin (kolom No. WhatsApp, bisa diubah kapan saja, tombol **Tes WA** buat ngetes). Disimpan di `admins.json` (field `phone`, format 62...).
 - Butuh secret **`FONNTE_TOKEN`** (token device dari fonnte.com) di Cloudflare Workers -> Settings -> Variables and secrets. Tanpa token, fitur diam (nggak ngapa-ngapain).
