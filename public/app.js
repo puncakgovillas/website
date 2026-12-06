@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261204a';
+var APP_VER='20261206a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -484,6 +484,7 @@ function buFeat(blob){return new Promise(function(res){var u=URL.createObjectURL
   res({out:(cy+gr)/n,wh:wh/n})};im.onerror=function(){URL.revokeObjectURL(u);res({out:0,wh:0})};im.src=u})}
 var BU_CATN={pool:'kolam',living:'ruang tengah',view:'view/halaman',facility:'fasilitas',kitchen:'dapur',bedroom:'kamar',bathroom:'kamar mandi',text:'teks',auto:'otomatis'};
 /* items urut sesuai PDF/folder. thumb(i) -> Promise<Blob kecil>. Balikin {idx:[index terpilih], cats:[kategori], ai:true/false, err} */
+var MAXPH=20;
 function buPickPhotos(items,slots,thumb,onStat){
   var feats=[],res=[],clf=null,err='';
   if(items.length<=slots)return Promise.resolve({idx:items.map(function(_,i){return i}),cats:[],ai:false});
@@ -519,7 +520,7 @@ function bulkUpload(){
   var m=modal('<h2>Upload villa dari folder / PDF</h2>'+
     '<p class="hint">Pilih salah satu:<br>• <b>Folder</b>: satu folder besar yang isinya <b>subfolder per villa</b> (nama subfolder = nama villa). Isinya foto (JPG/PNG), boleh ada PDF villanya juga buat ambil data.<br>• <b>PDF</b>: pilih beberapa file PDF villa sekaligus (kayak PDF yang biasa dikirim ke tamu). Nama villa diambil dari nama file, foto dari halaman-halamannya, data (kamar, kapasitas, harga, fasilitas) dari halaman terakhir.</p>'+
     '<div class="row" style="gap:8px;margin:6px 0 12px"><button class="btn" id="buF">📁 Pilih folder</button><button class="btn" id="buP">📄 Pilih file PDF</button><input type="file" id="buFi" webkitdirectory directory multiple hidden><input type="file" id="buPi" accept="application/pdf,.pdf" multiple hidden></div>'+
-    '<div id="buO" style="display:none"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;color:var(--ink)">Foto buat villa yang udah ada: <select id="buPh" style="width:auto"><option value="add">Tambahin (sampai maks 6)</option><option value="replace">Ganti foto lama</option><option value="keep">Jangan ubah foto</option></select></label><label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;color:var(--ink);margin-top:8px">Data buat villa yang udah ada: <select id="buDt" style="width:auto"><option value="fill">Lengkapin yang kosong aja</option><option value="over">Timpa pakai data dari PDF (fasilitas, kamar, kapasitas, harga, lokasi)</option></select></label></div>'+
+    '<div id="buO" style="display:none"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;color:var(--ink)">Foto buat villa yang udah ada: <select id="buPh" style="width:auto"><option value="add">Tambahin (sampai maks '+MAXPH+')</option><option value="replace">Ganti foto lama</option><option value="keep">Jangan ubah foto</option></select></label><label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;color:var(--ink);margin-top:8px">Data buat villa yang udah ada: <select id="buDt" style="width:auto"><option value="fill">Lengkapin yang kosong aja</option><option value="over">Timpa pakai data dari PDF (fasilitas, kamar, kapasitas, harga, lokasi)</option></select></label></div>'+
     '<div id="buL" style="margin-top:10px"></div><div id="buE" class="err"></div><div class="mf"><button class="btn" data-x>Tutup</button><button class="btn primary" data-ok disabled>Mulai upload</button></div>');
   var groups=[],running=false;
   $('[data-x]',m).onclick=function(){if(running&&!window.confirm('Upload masih jalan. Villa yang udah selesai tetap tersimpan. Berhenti sekarang?'))return;running=false;m.remove();renderAdmin()};
@@ -546,7 +547,7 @@ function bulkUpload(){
       return pre.then(function(){
         var v=g.match||myVillas().find(function(x){return buKey(x.name)===buKey(g.name)});var isNew=!v;
         if(isNew){v={id:uid(),name:g.name,location:'',bedrooms:'',bathrooms:'',capStd:'',capMax:'',priceWeekday:'',priceSemi:'',priceWeekend:'',priceHigh:'',facilities:[],desc:'',photos:[],active:true}}
-        var cur=(v.photos||[]).slice();if(!isNew&&phMode==='replace')cur=[];var slots=(isNew||phMode!=='keep')?Math.max(0,6-cur.length):0;
+        var cur=(v.photos||[]).slice();if(!isNew&&phMode==='replace')cur=[];var slots=(isNew||phMode!=='keep')?Math.max(0,MAXPH-cur.length):0;
         var pool=g.imgs.map(function(f){return {file:f}});if(!pool.length&&pdfDoc)pool=photoPages.map(function(p){return {page:p}});
         var thumb=function(k){var s=pool[k];return s.file?buThumb(s.file):buRenderPage(pdfDoc,s.page,384)};
         return (slots?buPickPhotos(pool,slots,thumb,function(t){stat(i,t)}):Promise.resolve({idx:[],cats:[]})).then(function(pk){var idx=pk.idx;
@@ -557,7 +558,7 @@ function bulkUpload(){
           return (s.file?compressBlob(s.file):buRenderPage(pdfDoc,s.page)).then(uploadBlob).then(function(u){up.push(u)}).catch(function(){}).then(nextPhoto)}
         return nextPhoto().then(function(){
           if(!running&&!up.length)return;
-          v.photos=cur.concat(up).slice(0,6);
+          v.photos=cur.concat(up).slice(0,MAXPH);
           var d=info||{},fill=function(f,val){if(val&&(isNew||over||!v[f]))v[f]=val};
           fill('bedrooms',d.kamar||g.kamarFromName);fill('bathrooms',d.mandi);fill('capMax',d.kap);fill('location',d.lok);
           fill('priceWeekday',d.wd);fill('priceWeekend',d.we);fill('priceSemi',d.semi);
@@ -645,7 +646,7 @@ function editVilla(id){
     '<div class="full"><label style="margin-bottom:6px">Fasilitas</label><div class="pick" id="fac"></div><div class="row" style="margin-top:8px"><label style="flex:1"><input id="facIn" placeholder="Tambah fasilitas lain, lalu Enter"></label><button class="btn sm" id="facAdd" type="button">Tambah</button></div></div>'+
     '<label class="full"><span>Deskripsi singkat <span class="opt">(opsional)</span></span><textarea data-k="desc" rows="3" placeholder="Villa luas dengan kolam renang dan view gunung...">'+esc(v.desc)+'</textarea></label>'+
     '<label class="full"><span>Peraturan khusus villa ini <span class="opt">(opsional, satu baris satu aturan. Peraturan umum diatur di Pengaturan)</span></span><textarea data-k="rules" rows="2" placeholder="Karaoke maksimal jam 22.00">'+esc(v.rules||'')+'</textarea></label>'+
-    '<div class="full"><label style="margin-bottom:6px"><span>Foto <span class="opt">(maks 6, foto pertama jadi cover)</span></span></label><div class="pg" id="pg"></div><input type="file" id="pf" accept="image/*" multiple hidden></div>'+
+    '<div class="full"><label style="margin-bottom:6px"><span>Foto <span class="opt">(maks '+MAXPH+', foto pertama jadi cover)</span></span></label><div class="pg" id="pg"></div><input type="file" id="pf" accept="image/*" multiple hidden></div>'+
     (canOwner()?'<div class="full privbox"><div class="privh">🔒 Kontak pemilik villa <span class="opt">(rahasia, nggak tampil di website'+(isMitra()?'. Cuma kamu & tim PuncakGoVillas yang bisa lihat':', cuma kelihatan di admin')+')</span></div><div class="fg"><label>Nama pemilik<input id="oN" value="'+esc(pv.ownerName||'')+'" placeholder="Pak Budi"></label><label>No. HP / WA pemilik'+(isMitra()?' <span class="opt">(wajib)</span>':'')+'<input id="oP" inputmode="tel" value="'+esc(pv.ownerPhone||'')+'" placeholder="08xxxxxxxxxx"></label><label class="full">Catatan <span class="opt">(opsional)</span><input id="oC" value="'+esc(pv.ownerNote||'')+'" placeholder="misal: rekening, jam bisa dihubungi"></label></div></div>':'')+
     (canSetor()?(function(){var sv=SETOR[v.id]||{},f=function(k,l,h){return '<label><span>'+l+' <span class="opt">'+h+'</span></span><div class="money"><span>Rp</span><input data-st="'+k+'" inputmode="numeric" value="'+(sv[k]?Number(sv[k]).toLocaleString('id-ID'):'')+'" placeholder="0"></div></label>'};return '<div class="full privbox setorbox"><div class="privh">💼 Harga setor ke pemilik <span class="opt">(rahasia, nggak tampil ke tamu. Cuma pemilik, admin & mitra terdaftar yang bisa lihat)</span></div><div class="fg">'+f('setorWd','Setor weekday','Min–Kam')+f('setorSemi','Setor semi weekend','Jumat & malam sblm tgl merah')+f('setorWe','Setor weekend','Sabtu & Natal')+f('setorHs','Setor high season','opsional')+'<label class="full">Catatan setor <span class="opt">(opsional)</span><input data-st="setorNote" value="'+esc(sv.setorNote||'')+'" placeholder="misal: setor H-1, transfer ke BCA pemilik"></label></div></div>'})():'')+
     (isOwner()&&ACCS.length?'<label class="full">Dikelola oleh <span class="opt">(admin / mitra yang pegang & update jadwal villa ini. Mitra cuma bisa lihat villa yang ditugasin ke dia)</span><select id="oAcc"><option value="">— Tim (belum ditugasin) —</option>'+accOptions(v.ownerAcc)+'</select></label>':'')+
@@ -655,16 +656,16 @@ function editVilla(id){
   function facR(){var all=FAC.concat((v.facilities||[]).filter(function(f){return FAC.indexOf(f)<0}));$('#fac',m).innerHTML=all.map(function(f){return '<button type="button" class="'+(v.facilities.indexOf(f)>=0?'on':'')+'" data-f="'+esc(f)+'">'+esc(f)+'</button>'}).join('');$$('[data-f]',m).forEach(function(b){b.onclick=function(){var f=b.dataset.f,i=v.facilities.indexOf(f);if(i>=0)v.facilities.splice(i,1);else v.facilities.push(f);facR()}})}
   function addFac(){var x=$('#facIn',m).value.trim();if(x&&v.facilities.indexOf(x)<0)v.facilities.push(x);$('#facIn',m).value='';facR()}
   $('#facAdd',m).onclick=addFac;$('#facIn',m).onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();addFac()}};
-  function pgR(){$('#pg',m).innerHTML=v.photos.map(function(p,i){return '<div class="p"><img src="'+imgSrc(p)+'" alt="">'+(i===0?'<span class="cv">Cover</span>':'')+'<div class="pa">'+(i>0?'<button type="button" data-cv="'+i+'">Jadikan cover</button>':'')+'<button type="button" data-rm="'+i+'">Hapus</button></div></div>'}).join('')+(v.photos.length<6?'<div class="add" id="padd">+ Tambah foto</div>':'<div class="add" style="cursor:default;font-size:12px;text-align:center;padding:6px">Udah 6 foto (maks).<br>Hapus dulu yang mau diganti</div>')+(v.photos.length?'<div style="grid-column:1/-1"><button type="button" class="btn sm" id="pclr">Ganti semua foto</button></div>':'');
+  function pgR(){$('#pg',m).innerHTML=v.photos.map(function(p,i){return '<div class="p"><img src="'+imgSrc(p)+'" alt="">'+(i===0?'<span class="cv">Cover</span>':'')+'<div class="pa">'+(i>0?'<button type="button" data-cv="'+i+'">Jadikan cover</button>':'')+'<button type="button" data-rm="'+i+'">Hapus</button></div></div>'}).join('')+(v.photos.length<MAXPH?'<div class="add" id="padd">+ Tambah foto</div>':'<div class="add" style="cursor:default;font-size:12px;text-align:center;padding:6px">Udah '+MAXPH+' foto (maks).<br>Hapus dulu yang mau diganti</div>')+(v.photos.length?'<div style="grid-column:1/-1"><button type="button" class="btn sm" id="pclr">Ganti semua foto</button></div>':'');
     if($('#pclr',m))$('#pclr',m).onclick=function(){if(!window.confirm('Hapus semua foto villa ini terus pilih foto baru?'))return;v.photos=[];pgR();$('#pf',m).click()};
     $$('[data-rm]',m).forEach(function(b){b.onclick=function(){v.photos.splice(+b.dataset.rm,1);pgR()}});
     $$('[data-cv]',m).forEach(function(b){b.onclick=function(){var x=v.photos.splice(+b.dataset.cv,1)[0];v.photos.unshift(x);pgR()}});
     var a=$('#padd',m);if(a)a.onclick=function(){$('#pf',m).click()}}
   var upBusy=0;
-  $('#pf',m).onchange=function(e){var all=Array.prototype.slice.call(e.target.files),room=6-v.photos.length,fs=all.slice(0,Math.max(0,room));e.target.value='';if(!fs.length){toast('Udah 6 foto (maks). Hapus dulu foto lama, atau klik "Ganti semua foto".',5000);return}
+  $('#pf',m).onchange=function(e){var all=Array.prototype.slice.call(e.target.files),room=MAXPH-v.photos.length,fs=all.slice(0,Math.max(0,room));e.target.value='';if(!fs.length){toast('Udah '+MAXPH+' foto (maks). Hapus dulu foto lama, atau klik "Ganti semua foto".',5000);return}
     var a=$('#padd',m),n=0;upBusy++;var errs=[];
     fs.reduce(function(pr,f){return pr.then(function(){n++;if(a)a.textContent='Mengupload '+n+'/'+fs.length+'…';return compressBlob(f).then(uploadBlob).then(function(x){if(x)v.photos.push(x)}).catch(function(e){errs.push((e&&e.message)||'gagal upload')})})},Promise.resolve())
-    .then(function(){upBusy--;pgR();var msg=[];if(errs.length)msg.push('Gagal: '+errs.join('; '));if(all.length>fs.length)msg.push((all.length-fs.length)+' foto nggak masuk karena maks 6 foto. Hapus foto lama dulu kalau mau ganti.');if(msg.length)toast(msg.join(' '),8000)})};
+    .then(function(){upBusy--;pgR();var msg=[];if(errs.length)msg.push('Gagal: '+errs.join('; '));if(all.length>fs.length)msg.push((all.length-fs.length)+' foto nggak masuk karena maks '+MAXPH+' foto. Hapus foto lama dulu kalau mau ganti.');if(msg.length)toast(msg.join(' '),8000)})};
   facR();pgR();
   $$('[data-m]',m).forEach(function(i){i.addEventListener('input',function(){var n=num(i.value);i.value=n?n.toLocaleString('id-ID'):''})});
   $$('[data-st]',m).forEach(function(i){if(i.dataset.st==='setorNote')return;i.addEventListener('input',function(){var n=num(i.value);i.value=n?n.toLocaleString('id-ID'):''})});
