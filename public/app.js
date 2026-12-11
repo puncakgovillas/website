@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261209a';
+var APP_VER='20261211a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -713,7 +713,9 @@ function staleBanner(){var L=staleList();if(!L.length)return '';
   return '<div class="note warn" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center"><b>⚠️ '+L.length+' villa belum update jadwal lebih dari '+calDays()+' hari</b><button class="btn sm" id="stT">'+(A.staleOpen?'Tutup':'Lihat villanya')+'</button></div>'+
     (A.staleOpen?'<div class="rl" style="margin-top:10px">'+L.map(function(v){return '<div class="it"><span><b>'+esc(v.name)+'</b>'+(isMitra()?'':' · '+esc(calWho(v)))+'<br><small>Update terakhir: '+calLast(v)+'</small></span><span class="row" style="gap:6px"><button class="btn sm" data-sgo="'+v.id+'">Buka jadwal</button>'+(canCal(v)?'<button class="btn sm primary" data-sok="'+v.id+'">✓ Udah dicek, nggak ada perubahan</button>':'')+'</span></div>'}).join('')+'</div>':'')+'</div>'}
 function bindStale(){var b=$('#stT');if(b)b.onclick=function(){A.staleOpen=!A.staleOpen;renderAdmin()};
-  $$('[data-sgo]').forEach(function(x){x.onclick=function(){var v=D.villas.find(function(y){return y.id===x.dataset.sgo});A.tab='cal';A.q=v?v.name:'';renderAdmin()}});
+  $$('[data-sgo]').forEach(function(x){x.onclick=function(){var v=D.villas.find(function(y){return y.id===x.dataset.sgo});A.tab='cal';A.q=v?v.name:'';A.staleOpen=false;renderAdmin();
+    // daftar pengingat ditutup & langsung lompat ke jadwal villa itu (dulu kelihatan nggak jalan karena jadwalnya ada jauh di bawah daftar)
+    setTimeout(function(){var bv=$('#bv');if(bv&&v){bv.value=v.id}var c=$('#cq')||$('#pane');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'start'})},60)}});
   $$('[data-sok]').forEach(function(x){x.onclick=function(){var v=D.villas.find(function(y){return y.id===x.dataset.sok});if(!v)return;calCheck(v);toast('Jadwal '+v.name+' ditandai udah dicek');renderAdmin()}})}
 function setNights(id,ns,on){var cv=D.villas.find(function(x){return x.id===id});if(cv){cv.calAt=new Date().toISOString();cv.calBy=USER?USER.name:''}var set={};(D.booked[id]||[]).forEach(function(d){set[d]=1});ns.forEach(function(d){if(on)set[d]=1;else delete set[d]});D.booked[id]=Object.keys(set).sort();if(!D.booked[id].length)delete D.booked[id]}
 
