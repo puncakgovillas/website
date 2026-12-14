@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261214a';
+var APP_VER='20261214b';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -343,7 +343,7 @@ function renderAdmin(){
   if(A.tab==='villa')paneVilla(p);else if(A.tab==='cal')paneCal(p);else if(A.tab==='hs'&&!isMitra())paneHS(p);else if(A.tab==='dup'&&!isMitra())paneDup(p);else if(A.tab==='log'&&isOwner())paneLog(p);else if(A.tab==='offer'&&!isMitra())paneOffer(p);else if(!isMitra())paneSet(p);else paneVilla(p);
 }
 
-var OF={ci:'',co:'',g:'',small:false,wa:'',sel:{}};
+var OF={ci:'',co:'',g:'',small:false,wa:'',sel:{},key:undefined};
 function paneOffer(p){
   var t=todayDS();
   p.innerHTML='<div class="panel"><h2>Kirim pilihan villa ke tamu</h2><p class="hint">Isi tanggal & jumlah orang dari chat tamu, centang villa yang mau ditawarin, lalu kirim. Tamu dapet 1 link berisi foto, fasilitas & harga villa-villa itu sesuai tanggalnya.</p>'+
@@ -354,6 +354,8 @@ function paneOffer(p){
    '<div class="row" style="margin-top:10px;align-items:flex-end"><label>No. WA tamu <span class="hint">(opsional)</span><input id="ofwa" inputmode="tel" placeholder="0812xxxx" value="'+esc(OF.wa)+'"></label><button class="btn primary" id="ofsend">💬 Kirim via WhatsApp</button><button class="btn" id="ofcp">📋 Salin pesan</button><a class="btn" id="ofopen" target="_blank" rel="noopener">👀 Lihat halaman tamu</a></div></div>';
   function rd(){
     OF.ci=$('#ofci').value;OF.co=$('#ofco').value;OF.g=String(num($('#ofg').value)||'');OF.small=$('#ofsm').checked;
+    // ganti tanggal / jumlah orang = tamu baru: centang & no. WA tamu sebelumnya di-reset
+    var key=OF.ci+'|'+OF.co+'|'+OF.g;if(OF.key!==undefined&&OF.key!==key){OF.sel={};OF.wa='';var w=$('#ofwa');if(w)w.value=''}OF.key=key;
     var L=$('#ofl'),M=$('#ofm');
     if(!OF.ci||!OF.co||OF.co<=OF.ci||!num(OF.g)){L.innerHTML='<p class="hint" style="margin:0">Isi tanggal check-in, check-out & jumlah orang dulu.</p>';M.hidden=true;return}
     var ns=nights(OF.ci,OF.co),g=num(OF.g);
