@@ -73,6 +73,14 @@ export default {
     if (request.method === 'GET' && /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking|sitemap\.xml|robots\.txt)\/?$/.test(url.pathname)) {
       try { const r = await handleSeo(request, env); if (r) return r; } catch (e) { console.error('seo', e); }
     }
+    // /admin: manifest aplikasi "PGV Admin" langsung dari server (iPhone ambil manifest sebelum script jalan)
+    if (request.method === 'GET' && /^\/admin\/?$/.test(url.pathname)) {
+      const res = await env.ASSETS.fetch(new Request(url.origin + '/', request));
+      let html = await res.text();
+      html = html.replace('href="/manifest.webmanifest"', 'href="/admin.webmanifest"').replace('content="PuncakGoVillas">', 'content="PGV Admin">')
+        .replace(/<title>[^<]*<\/title>/, '<title>PGV Admin</title>');
+      return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    }
     // Halaman utama: tempel daftar area & kategori (teks + link) biar kebaca Google
     if (request.method === 'GET' && url.pathname === '/') {
       const res = await env.ASSETS.fetch(request);
