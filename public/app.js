@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261216a';
+var APP_VER='20261217a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -294,7 +294,11 @@ function villaSlug(v){var vis=D.villas.filter(function(x){return x&&x.name&&x.ac
   if(!SLUGS||key!==SLUG_KEY){SLUGS={};SLUG_KEY=key;var used={};vis.slice().sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0}).forEach(function(x){var b=slugify(x.name);used[b]=(used[b]||0)+1;SLUGS[x.id]=used[b]===1?b:b+'-'+used[b]})}
   return SLUGS[v.id]}
 // Halaman pilihan villa yang dikirim admin ke tamu: puncakgovillas.com/?pilih=id1,id2&ci=...&co=...&g=...
+// Tanggal fleksibel ("antara tgl 13-15"): semua kemungkinan menginap n malam di dalam rentang dari..sampai (sampai = check-out paling lambat)
+function flexOpts(v,dari,sampai,n){var o=[];for(var d=dari;addDays(d,n)<=sampai&&o.length<40;d=addDays(d,1)){var ns=nights(d,addDays(d,n));if(isFree(v,ns)&&!nyBlocked(v,ns))o.push({ci:d,co:addDays(d,n),ns:ns,q:quote(v,ns)})}return o}
+function shortD(a,b){return fmtD(a,{weekday:'short',year:undefined})+' – '+fmtD(b,{weekday:'short',year:undefined})}
 function pickHtml(ns,g,dt,askTxt){
+  if(G.flex)return pickFlexHtml(g,askTxt);
   var vs=G.pick.map(function(id){return D.villas.find(function(v){return v.id===id&&v.active!==false&&!v.status})}).filter(Boolean);
   var ok=vs.filter(function(v){return isFree(v,ns)}),full=vs.filter(function(v){return !isFree(v,ns)});
   var h='<div class="pkh"><b>✨ Pilihan villa dari admin PuncakGoVillas</b><span>'+dt+' · '+ns.length+' malam · '+g+' orang</span></div>';
@@ -302,6 +306,18 @@ function pickHtml(ns,g,dt,askTxt){
   if(full.length)h+='<p class="hint" style="margin-top:12px">Udah keisi tamu lain sejak link ini dikirim: '+full.map(function(v){return '<b>'+esc(v.name)+'</b>'}).join(', ')+'. Chat admin buat cari gantinya ya.</p>';
   if(!ok.length)h+=msgBox('Villa pilihan udah keisi semua','Chat admin aja ya, nanti dicarikan pilihan lain.',askTxt);
   return h+'<p style="text-align:center;margin-top:14px"><button type="button" class="btn" id="pkx">🔍 Lihat semua villa yang kosong di tanggal ini</button></p>';
+}
+function pickFlexHtml(g,askTxt){
+  var F=G.flex,vs=G.pick.map(function(id){return D.villas.find(function(v){return v.id===id&&v.active!==false&&!v.status})}).filter(Boolean);
+  var it=vs.map(function(v){var o=flexOpts(v,F.dari,F.sampai,F.n);return{v:v,o:o,c:o.reduce(function(x,y){return !x||(y.q.total&&y.q.total<x.q.total)?y:x},null)}});
+  var ok=it.filter(function(x){return x.o.length}),full=it.filter(function(x){return !x.o.length});
+  var h='<div class="pkh"><b>✨ Pilihan villa dari admin PuncakGoVillas</b><span>Antara '+fmtD(F.dari,{weekday:'short'})+' – '+fmtD(F.sampai,{weekday:'short'})+' · '+F.n+' malam · '+g+' orang</span></div>';
+  if(ok.length)h+='<div class="grid">'+ok.map(function(x){var s2=D.settings;
+    var opt='<div class="pko"><b>Tanggal yang masih kosong:</b>'+x.o.map(function(o){var t='Halo '+s2.brand+', saya mau booking *'+x.v.name+'*\nCheck-in: '+fmtD(o.ci,{weekday:'long'})+'\nCheck-out: '+fmtD(o.co,{weekday:'long'})+' ('+F.n+' malam)\nJumlah tamu: '+g+' orang'+(o.q.total?'\nHarga di website: '+rp(o.q.total):'')+'\nMasih available?';return '<a target="_blank" rel="noopener" href="'+waLink(t)+'"><span>'+shortD(o.ci,o.co)+'</span><b>'+(o.q.total?rp(o.q.total):'tanya harga')+'</b></a>'}).join('')+'</div>';
+    return card({v:x.v,q:x.c.q},x.c.ns,g,false).replace(/<\/article>$/,opt+'</article>')}).join('')+'</div>';
+  if(full.length)h+='<p class="hint" style="margin-top:12px">Udah penuh di semua tanggal itu: '+full.map(function(x){return '<b>'+esc(x.v.name)+'</b>'}).join(', ')+'. Chat admin buat cari gantinya ya.</p>';
+  if(!ok.length)h+=msgBox('Villa pilihan udah keisi semua','Chat admin aja ya, nanti dicarikan pilihan lain.',askTxt);
+  return h;
 }
 function card(i,ns,g,isOver){
   var v=i.v,q=i.q,s=D.settings,ph=goodPhotos(v);
@@ -343,38 +359,53 @@ function renderAdmin(){
   if(A.tab==='villa')paneVilla(p);else if(A.tab==='cal')paneCal(p);else if(A.tab==='hs'&&!isMitra())paneHS(p);else if(A.tab==='dup'&&!isMitra())paneDup(p);else if(A.tab==='log'&&isOwner())paneLog(p);else if(A.tab==='offer'&&!isMitra())paneOffer(p);else if(!isMitra())paneSet(p);else paneVilla(p);
 }
 
-var OF={ci:'',co:'',g:'',small:false,wa:'',sel:{},key:undefined};
+var OF={mode:'pasti',ci:'',co:'',fd:'',fs:'',n:'1',g:'',small:false,wa:'',sel:{},key:undefined};
 function paneOffer(p){
-  var t=todayDS();
+  var t=todayDS(),fx=OF.mode==='flex';
   p.innerHTML='<div class="panel"><h2>Kirim pilihan villa ke tamu</h2><p class="hint">Isi tanggal & jumlah orang dari chat tamu, centang villa yang mau ditawarin, lalu kirim. Tamu dapet 1 link berisi foto, fasilitas & harga villa-villa itu sesuai tanggalnya.</p>'+
-   '<div class="row"><label>Check-in<input type="date" id="ofci" min="'+t+'" value="'+esc(OF.ci)+'"></label><label>Check-out<input type="date" id="ofco" min="'+t+'" value="'+esc(OF.co)+'"></label><label>Jumlah orang<input id="ofg" inputmode="numeric" value="'+esc(OF.g)+'" style="max-width:110px"></label></div>'+
+   '<div class="ofmode"><button type="button" data-ofm="pasti" class="'+(fx?'':'on')+'">📅 Tanggal pasti</button><button type="button" data-ofm="flex" class="'+(fx?'on':'')+'">🔀 Fleksibel (di antara tanggal)</button></div>'+
+   (fx?'<div class="row"><label>Dari tanggal<input type="date" id="offd" min="'+t+'" value="'+esc(OF.fd)+'"></label><label>Sampai tanggal <span class="hint">(check-out paling lambat)</span><input type="date" id="offs" min="'+t+'" value="'+esc(OF.fs)+'"></label><label>Lama menginap<select id="ofn">'+[1,2,3,4,5,6,7].map(function(k){return '<option value="'+k+'"'+(String(k)===OF.n?' selected':'')+'>'+k+' malam</option>'}).join('')+'</select></label><label>Jumlah orang<input id="ofg" inputmode="numeric" value="'+esc(OF.g)+'" style="max-width:110px"></label></div><p class="hint" style="margin:6px 0 0">Contoh: tamu mau "antara 13–15 Maret, 1 malam" → Dari 13 Mar, Sampai 15 Mar, 1 malam. Muncul villa yang kosong di 13–14 atau 14–15.</p>'
+     :'<div class="row"><label>Check-in<input type="date" id="ofci" min="'+t+'" value="'+esc(OF.ci)+'"></label><label>Check-out<input type="date" id="ofco" min="'+t+'" value="'+esc(OF.co)+'"></label><label>Jumlah orang<input id="ofg" inputmode="numeric" value="'+esc(OF.g)+'" style="max-width:110px"></label></div>')+
    '<label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="ofsm" style="width:auto"'+(OF.small?' checked':'')+'> Tampilkan juga villa yang kapasitasnya kurang (buat gabung 2 villa)</label></div>'+
    '<div class="panel"><div id="ofl"></div></div>'+
    '<div class="panel" id="ofm" hidden><h2>Pesan buat tamu</h2><textarea id="oft" rows="12" style="width:100%"></textarea>'+
    '<div class="row" style="margin-top:10px;align-items:flex-end"><label>No. WA tamu <span class="hint">(opsional)</span><input id="ofwa" inputmode="tel" placeholder="0812xxxx" value="'+esc(OF.wa)+'"></label><button class="btn primary" id="ofsend">💬 Kirim via WhatsApp</button><button class="btn" id="ofcp">📋 Salin pesan</button><a class="btn" id="ofopen" target="_blank" rel="noopener">👀 Lihat halaman tamu</a></div></div>';
+  $$('[data-ofm]',p).forEach(function(b){b.onclick=function(){if(OF.mode===b.dataset.ofm)return;OF.mode=b.dataset.ofm;paneOffer(p)}});
+  function val(id){var e=$('#'+id);return e?e.value:''}
   function rd(){
-    OF.ci=$('#ofci').value;OF.co=$('#ofco').value;OF.g=String(num($('#ofg').value)||'');OF.small=$('#ofsm').checked;
+    if(fx){OF.fd=val('offd');OF.fs=val('offs');OF.n=val('ofn')||'1'}else{OF.ci=val('ofci');OF.co=val('ofco')}
+    OF.g=String(num(val('ofg'))||'');OF.small=$('#ofsm').checked;
     // ganti tanggal / jumlah orang = tamu baru: centang & no. WA tamu sebelumnya di-reset
-    var key=OF.ci+'|'+OF.co+'|'+OF.g;if(OF.key!==undefined&&OF.key!==key){OF.sel={};OF.wa='';var w=$('#ofwa');if(w)w.value=''}OF.key=key;
-    var L=$('#ofl'),M=$('#ofm');
-    if(!OF.ci||!OF.co||OF.co<=OF.ci||!num(OF.g)){L.innerHTML='<p class="hint" style="margin:0">Isi tanggal check-in, check-out & jumlah orang dulu.</p>';M.hidden=true;return}
-    var ns=nights(OF.ci,OF.co),g=num(OF.g);
-    var vs=visVillas().filter(function(v){return isFree(v,ns)&&!nyBlocked(v,ns)&&(OF.small||capOf(v)>=g)}).map(function(v){return{v:v,q:quote(v,ns)}}).sort(function(a,b){var fa=capOf(a.v)>=g?0:1,fb=capOf(b.v)>=g?0:1;return fa-fb||a.q.total-b.q.total});
-    if(!vs.length){L.innerHTML='<p class="hint" style="margin:0">Nggak ada villa kosong yang muat '+g+' orang di tanggal ini.'+(OF.small?'':' Coba centang "tampilkan juga villa yang kapasitasnya kurang".')+'</p>';M.hidden=true;return}
-    L.innerHTML='<p class="hint" style="margin:0 0 8px"><b>'+vs.length+' villa kosong</b> · '+fmtD(OF.ci,{weekday:'short'})+' – '+fmtD(OF.co,{weekday:'short'})+' · '+ns.length+' malam · '+g+' orang. Centang yang mau dikirim (urut dari yang termurah).</p><div class="ofl">'+vs.map(function(i){var v=i.v,sm=capOf(v)<g;return '<label class="ofr'+(OF.sel[v.id]?' on':'')+'"><input type="checkbox" data-of="'+v.id+'"'+(OF.sel[v.id]?' checked':'')+'><span class="ofn"><b>'+esc(v.name)+'</b><small>'+(v.bedrooms?v.bedrooms+' kamar · ':'')+'maks '+capOf(v)+' org'+(sm?' <em>(kurang, buat gabung)</em>':'')+(v.location?' · '+esc(v.location):'')+'</small></span><span class="ofp"><b>'+(i.q.total?rp(i.q.total):'tanya harga')+'</b><small>'+ns.length+' malam</small></span></label>'}).join('')+'</div>';
+    var key=OF.mode+'|'+(fx?OF.fd+'|'+OF.fs+'|'+OF.n:OF.ci+'|'+OF.co)+'|'+OF.g;if(OF.key!==undefined&&OF.key!==key){OF.sel={};OF.wa='';var w=$('#ofwa');if(w)w.value=''}OF.key=key;
+    var L=$('#ofl'),M=$('#ofm'),g=num(OF.g),n=Math.max(1,num(OF.n)||1);
+    if(fx?(!OF.fd||!OF.fs||addDays(OF.fd,n)>OF.fs||!g):(!OF.ci||!OF.co||OF.co<=OF.ci||!g)){L.innerHTML='<p class="hint" style="margin:0">'+(fx&&OF.fd&&OF.fs&&addDays(OF.fd,n)>OF.fs?'Rentang tanggalnya kurang buat '+n+' malam. Geser "Sampai tanggal" atau kurangi lama menginap.':'Isi tanggal & jumlah orang dulu.')+'</p>';M.hidden=true;return}
+    var vs;
+    if(fx){vs=visVillas().filter(function(v){return OF.small||capOf(v)>=g}).map(function(v){var o=flexOpts(v,OF.fd,OF.fs,n),m=o.reduce(function(x,y){return !x||(y.q.total&&y.q.total<x.q.total)?y:x},null);return{v:v,o:o,q:m&&m.q}}).filter(function(i){return i.o.length})}
+    else{var ns0=nights(OF.ci,OF.co);vs=visVillas().filter(function(v){return isFree(v,ns0)&&!nyBlocked(v,ns0)&&(OF.small||capOf(v)>=g)}).map(function(v){return{v:v,q:quote(v,ns0)}})}
+    vs.sort(function(a,b){var fa=capOf(a.v)>=g?0:1,fb=capOf(b.v)>=g?0:1;return fa-fb||a.q.total-b.q.total});
+    var ket=fx?'antara '+fmtD(OF.fd,{weekday:'short'})+' – '+fmtD(OF.fs,{weekday:'short'})+' · '+n+' malam':fmtD(OF.ci,{weekday:'short'})+' – '+fmtD(OF.co,{weekday:'short'})+' · '+nights(OF.ci,OF.co).length+' malam';
+    if(!vs.length){L.innerHTML='<p class="hint" style="margin:0">Nggak ada villa kosong yang muat '+g+' orang ('+ket+').'+(OF.small?'':' Coba centang "tampilkan juga villa yang kapasitasnya kurang".')+'</p>';M.hidden=true;return}
+    L.innerHTML='<p class="hint" style="margin:0 0 8px"><b>'+vs.length+' villa kosong</b> · '+ket+' · '+g+' orang. Centang yang mau dikirim (urut dari yang termurah).</p><div class="ofl">'+vs.map(function(i){var v=i.v,sm=capOf(v)<g;
+      var right=fx?'<span class="ofp"><b>'+(i.q.total?'mulai '+rp(i.q.total):'tanya harga')+'</b><small>'+n+' malam</small></span>':'<span class="ofp"><b>'+(i.q.total?rp(i.q.total):'tanya harga')+'</b><small>'+nights(OF.ci,OF.co).length+' malam</small></span>';
+      var dts=fx?'<span class="ofd">'+i.o.map(function(o){return '<em>'+shortD(o.ci,o.co)+(o.q.total?' · '+rp(o.q.total):'')+'</em>'}).join('')+'</span>':'';
+      return '<label class="ofr'+(OF.sel[v.id]?' on':'')+'"><input type="checkbox" data-of="'+v.id+'"'+(OF.sel[v.id]?' checked':'')+'><span class="ofn"><b>'+esc(v.name)+'</b><small>'+(v.bedrooms?v.bedrooms+' kamar · ':'')+'maks '+capOf(v)+' org'+(sm?' <em>(kurang, buat gabung)</em>':'')+(v.location?' · '+esc(v.location):'')+'</small>'+dts+'</span>'+right+'</label>'}).join('')+'</div>';
     $$('[data-of]',L).forEach(function(c){c.onchange=function(){if(c.checked)OF.sel[c.dataset.of]=1;else delete OF.sel[c.dataset.of];c.closest('.ofr').classList.toggle('on',c.checked);msg()}});
     function msg(){
       var pk=vs.filter(function(i){return OF.sel[i.v.id]});M.hidden=!pk.length;if(!pk.length)return;
-      var link=location.origin+'/?pilih='+pk.map(function(i){return i.v.id}).join(',')+'&ci='+OF.ci+'&co='+OF.co+'&g='+g;
-      var txt='Halo kak 🙏 Ini pilihan villa yang masih kosong buat:\n📅 '+fmtD(OF.ci,{weekday:'long'})+' – '+fmtD(OF.co,{weekday:'long'})+' ('+ns.length+' malam)\n👥 '+g+' orang\n\n'+
-        pk.map(function(i,k){var v=i.v;return (k+1)+'. *'+v.name+'*\n   '+(v.bedrooms?v.bedrooms+' kamar, ':'')+'maks '+capOf(v)+' orang\n   '+(i.q.total?rp(i.q.total)+' ('+ns.length+' malam)':'harga dikonfirmasi admin')}).join('\n')+
-        '\n\nFoto, fasilitas & detail harganya bisa dilihat di sini:\n'+link+'\n\nKalau ada yang cocok, kabarin aja kak ya 😊';
-      $('#oft').value=txt;$('#ofopen').href=link;
+      var ids=pk.map(function(i){return i.v.id}).join(',');
+      var link=location.origin+'/?pilih='+ids+(fx?'&dari='+OF.fd+'&sampai='+OF.fs+'&n='+n:'&ci='+OF.ci+'&co='+OF.co)+'&g='+g;
+      var head=fx?'Halo kak 🙏 Ini pilihan villa yang masih kosong di antara:\n📅 '+fmtD(OF.fd,{weekday:'long'})+' – '+fmtD(OF.fs,{weekday:'long'})+' ('+n+' malam)\n👥 '+g+' orang\n\n'
+        :'Halo kak 🙏 Ini pilihan villa yang masih kosong buat:\n📅 '+fmtD(OF.ci,{weekday:'long'})+' – '+fmtD(OF.co,{weekday:'long'})+' ('+nights(OF.ci,OF.co).length+' malam)\n👥 '+g+' orang\n\n';
+      var body=pk.map(function(i,k){var v=i.v,l=(k+1)+'. *'+v.name+'*\n   '+(v.bedrooms?v.bedrooms+' kamar, ':'')+'maks '+capOf(v)+' orang\n';
+        if(fx)return l+i.o.map(function(o){return '   • '+shortD(o.ci,o.co)+': '+(o.q.total?rp(o.q.total):'harga dikonfirmasi admin')}).join('\n');
+        return l+'   '+(i.q.total?rp(i.q.total)+' ('+nights(OF.ci,OF.co).length+' malam)':'harga dikonfirmasi admin')}).join('\n');
+      $('#oft').value=head+body+'\n\nFoto, fasilitas & detail harganya bisa dilihat di sini:\n'+link+'\n\nKalau ada yang cocok, kabarin aja kak ya 😊';$('#ofopen').href=link;
     }
     msg();
   }
-  ['ofci','ofco','ofg'].forEach(function(id){$('#'+id).addEventListener('input',rd);$('#'+id).addEventListener('change',rd)});
-  $('#ofci').addEventListener('change',function(){var a=$('#ofci').value,b=$('#ofco');if(a){b.min=addDays(a,1);if(!b.value||b.value<=a)b.value=addDays(a,1)}rd()});
+  ['ofci','ofco','offd','offs','ofn','ofg'].forEach(function(id){var e=$('#'+id);if(e){e.addEventListener('input',rd);e.addEventListener('change',rd)}});
+  if($('#ofci'))$('#ofci').addEventListener('change',function(){var a=$('#ofci').value,b=$('#ofco');if(a){b.min=addDays(a,1);if(!b.value||b.value<=a)b.value=addDays(a,1)}rd()});
+  if($('#offd'))$('#offd').addEventListener('change',function(){var a=$('#offd').value,b=$('#offs'),n=num(val('ofn'))||1;if(a){b.min=addDays(a,n);if(!b.value||b.value<addDays(a,n))b.value=addDays(a,n+1)}rd()});
   $('#ofsm').onchange=rd;
   $('#ofwa').oninput=function(){OF.wa=$('#ofwa').value};
   $('#ofcp').onclick=function(){var t=$('#oft');t.select();try{navigator.clipboard.writeText(t.value).then(function(){toast('Pesan disalin, tinggal tempel di chat tamu')},function(){document.execCommand('copy');toast('Pesan disalin')})}catch(e){document.execCommand('copy');toast('Pesan disalin')}};
@@ -1122,7 +1153,7 @@ function paneLog(p){
 function isAdminPath(){return /^\/admin\/?$/.test(location.pathname)}
 function load(){return fetch('/api/data',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(setData)}
 function route(){
-  try{var qp=new URLSearchParams(location.search),pk=qp.get('pilih');if(pk&&!isAdminPath()){var ci=qp.get('ci'),co=qp.get('co');if(/^\d{4}-\d{2}-\d{2}$/.test(ci||'')&&/^\d{4}-\d{2}-\d{2}$/.test(co||'')&&co>ci){G.ci=ci;G.co=co;G.g=String(num(qp.get('g'))||'');G.pick=pk.split(',').filter(Boolean).slice(0,30);G.searched=!!num(G.g);setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}}catch(e){}
+  try{var qp=new URLSearchParams(location.search),pk=qp.get('pilih');if(pk&&!isAdminPath()){var ci=qp.get('ci'),co=qp.get('co'),fd=qp.get('dari'),fs=qp.get('sampai'),fn=Math.max(1,num(qp.get('n'))||1);if(/^\d{4}-\d{2}-\d{2}$/.test(fd||'')&&/^\d{4}-\d{2}-\d{2}$/.test(fs||'')&&addDays(fd,fn)<=fs){G.flex={dari:fd,sampai:fs,n:fn};ci=fd;co=addDays(fd,fn)}if(/^\d{4}-\d{2}-\d{2}$/.test(ci||'')&&/^\d{4}-\d{2}-\d{2}$/.test(co||'')&&co>ci){G.ci=ci;G.co=co;G.g=String(num(qp.get('g'))||'');G.pick=pk.split(',').filter(Boolean).slice(0,30);G.searched=!!num(G.g);setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}}catch(e){}
   if(isAdminPath()){if(!TOK){renderLogin();return}api('GET','/api/login').then(startAdmin).catch(function(){setTok('');renderLogin()})}
   else renderGuest();
 }
