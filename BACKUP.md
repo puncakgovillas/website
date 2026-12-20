@@ -101,6 +101,8 @@ Atau minta Claude: "restore website dari backup tanggal X".
 ### D. GitHub hilang
 Kode juga ada di Cloudflare (deploy terakhir) dan salinan di PC (`git clone` ketiga repo ke E:\Kantor PGV\kode, update sebulan sekali).
 
+Perintah siap-copy buat AI baru: lihat PERINTAH-RESTORE.md.
+
 ## 6. Pencegahan (lebih penting dari restore)
 1. **2FA (verifikasi 2 langkah)** di: Cloudflare, GitHub, Google akun PGV & bujilshop, Meta Business, TikTok, Fonnte.
 2. Password `ADMIN_PASSWORD` panjang & unik, jangan sama dengan password lain; akun admin staf/mitra yang udah nggak kerja langsung dihapus.
