@@ -7,6 +7,7 @@ import { DATA_KEY, json, needBucket } from '../../lib/lib.js';
 import { addLog } from '../../lib/log.js';
 import { nameKey } from '../../lib/dupes.js';
 import { getAdmins } from '../../lib/auth.js';
+import { backupGet as bGet, backupToDrive } from '../../lib/backup.js';
 
 const BOT = { id: 'bot', name: 'Karyawan AI', role: 'bot' };
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -255,4 +256,16 @@ export async function laporPost({ request, env }) {
   });
   const out = await r.json().catch(() => ({}));
   return json(r.ok ? { ok: true } : { error: out.error || 'Gagal kirim ke grup (' + r.status + ').' }, r.ok ? 200 : 502);
+}
+
+// Cadangan (lihat lib/backup.js & BACKUP.md)
+export async function backupGet({ request, env }) {
+  const miss = needBucket(env) || checkBot(request, env);
+  if (miss) return miss;
+  return bGet(env, new URL(request.url));
+}
+export async function backupPost({ request, env }) {
+  const miss = needBucket(env) || checkBot(request, env);
+  if (miss) return miss;
+  try { return json(await backupToDrive(env)); } catch (e) { return json({ error: e && e.message }, 500); }
 }

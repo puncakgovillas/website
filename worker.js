@@ -15,6 +15,7 @@ import * as waGrup from './functions/api/wa-grup.js';
 import { syncJadwal } from './lib/jadwal.js';
 import { cleanRejectedPhotos } from './lib/cleanup.js';
 import { runReminders } from './lib/reminder.js';
+import { backupToDrive, backupFotoBatch } from './lib/backup.js';
 import { handleSeo, loadSite, homeSeoBlock, HOME_LD } from './lib/seo.js';
 
 const HF_OK = /^\/hf\/Xenova\/clip-vit-base-patch32\/resolve\/main\/[A-Za-z0-9_./-]+$/;
@@ -38,7 +39,7 @@ a{display:block;margin-top:12px;padding:13px;border-radius:12px;background:#2c4a
 
 const ROUTES = { '/api/jadwal-sync': jadwalSync, '/api/wa-grup': waGrup, '/api/data': data, '/api/login': login, '/api/photo': photo, '/api/admins': admins, '/api/log': log, '/api/private': priv, '/api/setor': setor, '/api/dupes': dupes, '/api/reminder': reminder,
   // Karyawan AI (robot PDF villa), login pakai header x-bot-key
-  '/api/bot/photo': { onRequestPost: bot.photoPost }, '/api/bot/mitra': { onRequestGet: bot.mitraGet }, '/api/bot/lapor': { onRequestPost: bot.laporPost }, '/api/bot/villa': { onRequestGet: bot.villaGet, onRequestPost: bot.villaPost, onRequestPut: bot.villaPut } };
+  '/api/bot/photo': { onRequestPost: bot.photoPost }, '/api/bot/mitra': { onRequestGet: bot.mitraGet }, '/api/bot/lapor': { onRequestPost: bot.laporPost }, '/api/bot/backup': { onRequestGet: bot.backupGet, onRequestPost: bot.backupPost }, '/api/bot/villa': { onRequestGet: bot.villaGet, onRequestPost: bot.villaPost, onRequestPut: bot.villaPut } };
 
 function pick(mod, method) {
   const name = 'onRequest' + method.charAt(0) + method.slice(1).toLowerCase();
@@ -94,13 +95,17 @@ export default {
     }
     return env.ASSETS.fetch(request);
   },
-  // Cron (lihat wrangler.toml): harian 03:00 WIB = bersihin foto villa yang udah lama ditolak; tiap 10 menit = pengingat WA jadwal ke mitra + tarik jadwal dari Pembukuan
+  // Cron (lihat wrangler.toml): harian 03:00 WIB = bersihin foto villa yang udah lama ditolak + cadangan ke Google Drive; tiap 10 menit = pengingat WA jadwal ke mitra + tarik jadwal dari Pembukuan + cicil cadangan foto ke Drive
   async scheduled(event, env, ctx) {
     if (!env.BUCKET) return;
     if (event.cron === '*/10 * * * *') {
       ctx.waitUntil(runReminders(env, { origin: 'https://puncakgovillas.com' }).catch((e) => console.error('reminder', e)));
       if (env.PEMBUKUAN && env.JADWAL_KEY) ctx.waitUntil(syncJadwal(env).catch((e) => console.error('jadwal sync', e)));
+      ctx.waitUntil(backupFotoBatch(env).catch((e) => console.error('backup foto', e)));
     }
-    else ctx.waitUntil(cleanRejectedPhotos(env));
+    else {
+      ctx.waitUntil(cleanRejectedPhotos(env));
+      ctx.waitUntil(backupToDrive(env).catch((e) => console.error('backup', e)));
+    }
   },
 };
