@@ -352,7 +352,7 @@ main.wrap+.promo{margin-top:10px}
 .search .btn.primary{background-size:200% 100%;background-image:linear-gradient(110deg,var(--green) 40%,#2f7a52 50%,var(--green) 60%);animation:shine 4.5s ease-in-out 1.5s infinite}
 @keyframes shine{0%,70%{background-position:100% 0}100%{background-position:-100% 0}}
 .vc img,.rc img{transition:transform .5s ease}@media(hover:hover){.vc:hover img,.rc:hover img{transform:scale(1.04)}}
-.vc .ph,.rc .ri{overflow:hidden}
+.rc .ri{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.tkt,.hero .logo,.hero h1,.hero .htrust,.search,.search .btn.primary{animation:none}}
 /* ===== chatbot Mimin ===== */
 .bot{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-size:14.5px}
