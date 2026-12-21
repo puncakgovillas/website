@@ -64,6 +64,11 @@ export async function onRequestPatch({ request, env }) {
   }
   if ('canSeeOwner' in b && a.type !== 'mitra') { a.canSeeOwner = !!b.canSeeOwner; items.push({ t: 'akun', text: (a.canSeeOwner ? 'Kasih akses kontak pemilik ke ' : 'Cabut akses kontak pemilik dari ') + a.name }); }
   if (b.type === 'mitra' || b.type === 'staff') { a.type = b.type; if (a.type === 'mitra') a.canSeeOwner = false; a.ver = (a.ver || 1) + 1; items.push({ t: 'akun', text: 'Ubah jenis akun ' + a.name + ' jadi ' + (a.type === 'mitra' ? 'mitra' : 'admin') }); }
+  if ('wa' in b) {
+    const raw = String(b.wa || '').trim(), wa = raw ? normWa(raw) : '';
+    if (raw && !wa) return json({ error: 'No. WA nggak valid. Contoh: 081234567890' }, 400);
+    if (wa !== (a.wa || '')) { if (wa) a.wa = wa; else delete a.wa; items.push({ t: 'akun', text: (wa ? 'Isi no. WA notifikasi ' : 'Hapus no. WA notifikasi ') + a.name }); }
+  }
   await saveAdmins(env, list);
   await addLog(env, user, items);
   return json({ ok: true });
