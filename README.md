@@ -87,3 +87,7 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 - State terakhir kirim: R2 `reminders.json`. Tiap pengiriman dicatat di Riwayat sebagai "Sistem (otomatis)". Nggak mengubah `data.json`.
 - `GET /api/reminder` (pemilik) = simulasi siapa yang bakal dikirimi sekarang (tanpa mengirim). `POST /api/reminder {test: idAkun}` = kirim WA tes.
 - Villa lama yang sudah ditugasin ke mitra sebelum fitur ini (belum ada `assignedAt`) dihitung dari waktu upload; kalau belum pernah diupdate jadwalnya, mitra langsung dapat pengingat begitu token Fonnte dipasang.
+
+## Picu robot PDF dari aplikasi (`lib/picu.js`)
+Tiap villa disimpan/disetujui di /admin (aplikasi PGV Admin), website langsung nyalain GitHub Actions `aplikasi.yml` (repo karyawan-ai-konten): backup data mentah ke Drive folder mitra + PDF ke "hasil pdf puncakgovillas". Maks 1x / 3 menit; sisanya dicoba lagi di cron 10 menit. Status di R2 `robot-pdf.json`.
+Butuh secret `GH_TOKEN` (fine-grained token GitHub, repo karyawan-ai-konten, izin Actions: Read and write). Kosong = fitur ini mati, robot cuma jalan dari jadwal GitHub.
