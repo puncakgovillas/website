@@ -91,3 +91,14 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 ## Picu robot PDF dari aplikasi (`lib/picu.js`)
 Tiap villa disimpan/disetujui di /admin (aplikasi PGV Admin), website langsung nyalain GitHub Actions `aplikasi.yml` (repo karyawan-ai-konten): backup data mentah ke Drive folder mitra + PDF ke "hasil pdf puncakgovillas". Maks 1x / 3 menit; sisanya dicoba lagi di cron 10 menit. Status di R2 `robot-pdf.json`.
 Butuh secret `GH_TOKEN` (fine-grained token GitHub, repo karyawan-ai-konten, izin Actions: Read and write). Kosong = fitur ini mati, robot cuma jalan dari jadwal GitHub.
+
+## Notifikasi jadwal ke pemilik (`lib/notif.js`)
+Cron tiap 10 menit (`*/10 * * * *`). Aturan:
+1. Villa baru masuk → kabar ke pemilik.
+2. 6 jam setelah masuk, jadwal belum pernah diisi / diklik "Udah dicek" → pengingat pertama.
+3. Selanjutnya ikut aturan `settings.calDays` (default 6 hari): villa yang lewat batas diingetin tiap hari jam 09.00 WIB sampai diupdate (pemilik dapat rekap per mitra).
+- Saluran: grup Telegram Kantor PGV (lewat Worker konten) + WhatsApp pemilik. WA ke mitra TETAP lewat `lib/reminder.js` di atas (notif.js nggak ngirim ke mitra, biar nggak dobel).
+- WhatsApp lewat **Fonnte** (`FONNTE_TOKEN`). Tanpa token, notif cuma ke Telegram.
+- No. WA pemilik: Pengaturan → 🔔 Notifikasi jadwal ke kamu (R2 `notif.json`, rahasia).
+- Villa yang udah ada sebelum fitur nyala nggak dianggap "baru masuk" (`notif.json` → `startedAt`).
+- Tab Tanggal Terisi: pilihan per mitra + panel "Status jadwal per mitra" (⚠️ lewat batas, 🆕 villa baru belum isi jadwal).

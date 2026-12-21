@@ -10,15 +10,18 @@ import * as setor from './functions/api/setor.js';
 import * as dupes from './functions/api/dupes.js';
 import * as bot from './functions/api/bot.js';
 import * as reminder from './functions/api/reminder.js';
+import * as notif from './functions/api/notif.js';
 import * as jadwalSync from './functions/api/jadwal-sync.js';
 import * as waGrup from './functions/api/wa-grup.js';
 import * as backupApi from './functions/api/backup.js';
 import { syncJadwal } from './lib/jadwal.js';
 import { cleanRejectedPhotos } from './lib/cleanup.js';
 import { runReminders } from './lib/reminder.js';
+import { runNotif } from './lib/notif.js';
 import { backupToDrive, backupFotoBatch } from './lib/backup.js';
 import { picuTertunda } from './lib/picu.js';
 import { handleSeo, loadSite, homeSeoBlock, HOME_LD, homeTitle, homeDesc } from './lib/seo.js';
+
 
 const HF_OK = /^\/hf\/Xenova\/clip-vit-base-patch32\/resolve\/main\/[A-Za-z0-9_./-]+$/;
 async function hfProxy(request, url, ctx) {
@@ -39,7 +42,7 @@ const MITRA_BLOCK = `<!doctype html><html lang="id"><head><meta charset="utf-8">
 a{display:block;margin-top:12px;padding:13px;border-radius:12px;background:#2c4a37;color:#fff;text-decoration:none;font-weight:700}</style></head>
 <body><div class="b"><div style="font-size:42px">🔒</div><h1>Halaman khusus tamu</h1><p>Perangkat ini terdaftar dipakai akun <b>mitra / broker</b> PuncakGoVillas, jadi katalog villa di halaman tamu nggak bisa dibuka di sini.</p><a href="/admin">Buka halaman mitra</a></div></body></html>`;
 
-const ROUTES = { '/api/jadwal-sync': jadwalSync, '/api/wa-grup': waGrup, '/api/backup': backupApi, '/api/data': data, '/api/login': login, '/api/photo': photo, '/api/admins': admins, '/api/log': log, '/api/private': priv, '/api/setor': setor, '/api/dupes': dupes, '/api/reminder': reminder,
+const ROUTES = { '/api/jadwal-sync': jadwalSync, '/api/wa-grup': waGrup, '/api/backup': backupApi, '/api/data': data, '/api/login': login, '/api/photo': photo, '/api/admins': admins, '/api/log': log, '/api/private': priv, '/api/setor': setor, '/api/dupes': dupes, '/api/reminder': reminder, '/api/notif': notif,
   // Karyawan AI (robot PDF villa), login pakai header x-bot-key
   '/api/bot/photo': { onRequestPost: bot.photoPost }, '/api/bot/mitra': { onRequestGet: bot.mitraGet }, '/api/bot/lapor': { onRequestPost: bot.laporPost }, '/api/bot/backup': { onRequestGet: bot.backupGet, onRequestPost: bot.backupPost }, '/api/bot/villa': { onRequestGet: bot.villaGet, onRequestPost: bot.villaPost, onRequestPut: bot.villaPut } };
 
@@ -108,6 +111,7 @@ export default {
       ctx.waitUntil(runReminders(env, { origin: 'https://puncakgovillas.com' }).catch((e) => console.error('reminder', e)));
       if (env.PEMBUKUAN && env.JADWAL_KEY) ctx.waitUntil(syncJadwal(env).catch((e) => console.error('jadwal sync', e)));
       ctx.waitUntil(backupFotoBatch(env).catch((e) => console.error('backup foto', e)));
+      ctx.waitUntil(runNotif(env).catch((e) => console.error('notif', e)));
       ctx.waitUntil(picuTertunda(env).catch((e) => console.error('picu robot', e)));
     }
     else {
