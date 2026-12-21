@@ -102,3 +102,6 @@ Cron tiap 10 menit (`*/10 * * * *`). Aturan:
 - No. WA pemilik: Pengaturan → 🔔 Notifikasi jadwal ke kamu (R2 `notif.json`, rahasia).
 - Villa yang udah ada sebelum fitur nyala nggak dianggap "baru masuk" (`notif.json` → `startedAt`).
 - Tab Tanggal Terisi: pilihan per mitra + panel "Status jadwal per mitra" (⚠️ lewat batas, 🆕 villa baru belum isi jadwal).
+
+## Cadangan jadwal robot GitHub (`lib/picu.js` → `picuJadwal`)
+Jadwal (cron) GitHub Actions di repo karyawan-ai-konten sering telat berjam-jam. Cron 10 menit website ikut nyalain `editor.yml` (tiap 2 jam) dan `pindah-done.yml` (tiap jam) lewat dispatch pakai secret `GH_TOKEN` yang sama. Status terakhir di R2 `robot-jadwal.json`.
