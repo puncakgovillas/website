@@ -19,7 +19,7 @@ import { cleanRejectedPhotos } from './lib/cleanup.js';
 import { runReminders } from './lib/reminder.js';
 import { runNotif } from './lib/notif.js';
 import { backupToDrive, backupFotoBatch } from './lib/backup.js';
-import { picuTertunda } from './lib/picu.js';
+import { picuTertunda, picuJadwal } from './lib/picu.js';
 import { handleSeo, loadSite, homeSeoBlock, HOME_LD, homeTitle, homeDesc } from './lib/seo.js';
 
 
@@ -113,6 +113,7 @@ export default {
       ctx.waitUntil(backupFotoBatch(env).catch((e) => console.error('backup foto', e)));
       ctx.waitUntil(runNotif(env).catch((e) => console.error('notif', e)));
       ctx.waitUntil(picuTertunda(env).catch((e) => console.error('picu robot', e)));
+      ctx.waitUntil(picuJadwal(env).catch((e) => console.error('picu jadwal', e)));
     }
     else {
       ctx.waitUntil(cleanRejectedPhotos(env));
