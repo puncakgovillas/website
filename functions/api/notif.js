@@ -39,5 +39,4 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: tg.ok || wa.ok, telegram: tg, whatsapp: wa });
   }
   return json({ error: 'Tes WA ke mitra lewat tombol Tes WA di daftar Akun admin.' }, 400);
-});
 }
