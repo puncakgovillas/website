@@ -2,6 +2,7 @@ import seed from '../../lib/seed.js';
 import { DATA_KEY, json, needBucket } from '../../lib/lib.js';
 import { requireUser } from '../../lib/auth.js';
 import { describeChanges, addLog } from '../../lib/log.js';
+import { picuRobot } from '../../lib/picu.js';
 
 async function readData(env) {
   const obj = await env.BUCKET.get(DATA_KEY);
@@ -58,6 +59,10 @@ export async function onRequestPut({ request, env }) {
     httpMetadata: { contentType: 'application/json' },
   });
   await addLog(env, user, items);
+  // Villa berubah / disetujui -> robot backup Drive + PDF langsung jalan
+  const stLama = new Map((current.villas || []).map((v) => [v.id, v.status || '']));
+  const disetujui = next.villas.some((v) => stLama.has(v.id) && stLama.get(v.id) !== (v.status || ''));
+  if (changedIds.size || disetujui) await picuRobot(env).catch((e) => console.error('picu robot', e));
   return json({ ok: true, rev: next.rev, villas: next.villas.map((v) => ({ id: v.id, updatedBy: v.updatedBy, updatedAt: v.updatedAt, calAt: v.calAt, calBy: v.calBy })) });
 }
 

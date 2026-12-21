@@ -17,6 +17,7 @@ import { syncJadwal } from './lib/jadwal.js';
 import { cleanRejectedPhotos } from './lib/cleanup.js';
 import { runReminders } from './lib/reminder.js';
 import { backupToDrive, backupFotoBatch } from './lib/backup.js';
+import { picuTertunda } from './lib/picu.js';
 import { handleSeo, loadSite, homeSeoBlock, HOME_LD } from './lib/seo.js';
 
 const HF_OK = /^\/hf\/Xenova\/clip-vit-base-patch32\/resolve\/main\/[A-Za-z0-9_./-]+$/;
@@ -103,6 +104,7 @@ export default {
       ctx.waitUntil(runReminders(env, { origin: 'https://puncakgovillas.com' }).catch((e) => console.error('reminder', e)));
       if (env.PEMBUKUAN && env.JADWAL_KEY) ctx.waitUntil(syncJadwal(env).catch((e) => console.error('jadwal sync', e)));
       ctx.waitUntil(backupFotoBatch(env).catch((e) => console.error('backup foto', e)));
+      ctx.waitUntil(picuTertunda(env).catch((e) => console.error('picu robot', e)));
     }
     else {
       ctx.waitUntil(cleanRejectedPhotos(env));
