@@ -798,7 +798,7 @@ function calAccSel(){if(isMitra()||!ACCS.length)return '';var vs=myVillas(),n=fu
   return '<label class="vas" style="margin-top:10px">👤 Pilih mitra / pengelola <select id="caS"><option value="">Semua ('+n('')+')</option><option value="-"'+(A.ca==='-'?' selected':'')+'>Tim, belum ditugasin ('+n('-')+')</option>'+(mi.length?'<optgroup label="Mitra / broker">'+mi.map(o).join('')+'</optgroup>':'')+(ad.length?'<optgroup label="Admin">'+ad.map(o).join('')+'</optgroup>':'')+'</select></label>'}
 /* Rekap per mitra: siapa yang belum update jadwal */
 function accCalPanel(){if(isMitra()||!ACCS.length)return '';var vs=myVillas().filter(function(v){return v.status!=='rejected'&&!(!v.status&&v.active===false)});
-  var groups=ACCS.map(function(a){return {id:a.id,name:a.name,type:a.type,wa:a.wa,vs:vs.filter(function(v){return v.ownerAcc===a.id})}}).concat([{id:'-',name:'Tim (belum ditugasin)',type:'',vs:vs.filter(function(v){return !v.ownerAcc||!ACCS.some(function(a){return a.id===v.ownerAcc})})}]).filter(function(g){return g.vs.length});
+  var groups=ACCS.map(function(a){return {id:a.id,name:a.name,type:a.type,wa:a.phone,vs:vs.filter(function(v){return v.ownerAcc===a.id})}}).concat([{id:'-',name:'Tim (belum ditugasin)',type:'',vs:vs.filter(function(v){return !v.ownerAcc||!ACCS.some(function(a){return a.id===v.ownerAcc})})}]).filter(function(g){return g.vs.length});
   groups.forEach(function(g){g.st=g.vs.filter(function(v){return calNeed(v)==='stale'});g.nw=g.vs.filter(function(v){return calNeed(v)==='new'});g.bad=g.st.length+g.nw.length});
   groups.sort(function(a,b){return b.bad-a.bad||a.name.localeCompare(b.name)});
   var bad=groups.filter(function(g){return g.bad}).length;
