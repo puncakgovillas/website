@@ -18,6 +18,11 @@ service = "karyawan-ai-konten"
 binding = "PEMBUKUAN"
 service = "pembukuan-villa"
 
+# Panggil Worker ini sendiri (lib/sheet.js: baca Google Sheet jadwal di panggilan terpisah)
+[[services]]
+binding = "SELF"
+service = "website"
+
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "puncakgovillas-data"

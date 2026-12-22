@@ -71,7 +71,7 @@ function limitStaff(current, incoming, user) {
   const cur = new Map((current.villas || []).map((v) => [v.id, v]));
   const mine = (id) => { const o = cur.get(id); return o ? o.ownerAcc === user.id : false; };
   incoming.villas.forEach((v) => { const o = cur.get(v.id); if (o) { if (o.ownerAcc) v.ownerAcc = o.ownerAcc; else delete v.ownerAcc; } else delete v.ownerAcc; });
-  for (const key of ['booked', 'synced']) {
+  for (const key of ['booked', 'synced', 'sheeted']) {
     const ob = current[key] || {}, nb = incoming[key] || (incoming[key] = {});
     const ids = new Set([...Object.keys(ob), ...Object.keys(nb)]);
     ids.forEach((id) => {

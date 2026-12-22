@@ -15,6 +15,7 @@ import * as jadwalSync from './functions/api/jadwal-sync.js';
 import * as waGrup from './functions/api/wa-grup.js';
 import * as backupApi from './functions/api/backup.js';
 import { syncJadwal } from './lib/jadwal.js';
+import { picuSheet } from './lib/sheet.js';
 import { cleanRejectedPhotos } from './lib/cleanup.js';
 import { runReminders } from './lib/reminder.js';
 import { runNotif } from './lib/notif.js';
@@ -110,6 +111,8 @@ export default {
     if (event.cron === '*/10 * * * *') {
       ctx.waitUntil(runReminders(env, { origin: 'https://puncakgovillas.com' }).catch((e) => console.error('reminder', e)));
       if (env.PEMBUKUAN && env.JADWAL_KEY) ctx.waitUntil(syncJadwal(env).catch((e) => console.error('jadwal sync', e)));
+      // tanda terisi yang ditulis langsung di Google Sheet jadwal
+      ctx.waitUntil(picuSheet(env).catch((e) => console.error('gsheet sync', e)));
       ctx.waitUntil(backupFotoBatch(env).catch((e) => console.error('backup foto', e)));
       ctx.waitUntil(runNotif(env).catch((e) => console.error('notif', e)));
       ctx.waitUntil(picuTertunda(env).catch((e) => console.error('picu robot', e)));
