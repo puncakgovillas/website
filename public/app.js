@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261221a';
+var APP_VER='20261222a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -820,15 +820,17 @@ function setNights(id,ns,on){var cv=D.villas.find(function(x){return x.id===id})
 
 /* ===== sinkron dari aplikasi Pembukuan ===== */
 function normName(s){return String(s==null?'':s).toLowerCase().replace(/\s+/g,' ').trim()}
+function smUn(i){var a=((i&&i.unmatched)||[]).slice();((i&&i.sheet&&i.sheet.unmatched)||[]).forEach(function(n){if(a.indexOf(n)<0)a.push(n)});return a}
 function syncPanel(){
-  var i=D.syncInfo,st=D.settings,map=st.syncMap||{},um=(i&&i.unmatched)||[];
+  var i=D.syncInfo,st=D.settings,map=st.syncMap||{},um=smUn(i),sh=i&&i.sheet;
   var when=i?(i.at&&i.at.length>10?new Date(i.at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmtD(i.at)):'';
   var opts=D.villas.filter(function(v){return v.status!=='rejected'}).slice().sort(function(a,b){return a.name.localeCompare(b.name)});
-  var mapRows=um.length?'<div class="smap"><p class="hint" style="margin:12px 0 6px"><b class="err">'+um.length+' nama villa di Pembukuan belum nyambung</b> ke villa di sini. Pilih pasangannya, lalu klik Sinkron sekarang:</p>'+um.map(function(n,k){return '<label class="smr"><span>'+esc(n)+'</span><select data-smap="'+k+'"><option value="">— pilih villa —</option>'+opts.map(function(v){return '<option value="'+esc(v.id)+'"'+(map[n]===v.id?' selected':'')+'>'+esc(v.name)+'</option>'}).join('')+'</select></label>'}).join('')+'</div>':'';
+  var mapRows=um.length?'<div class="smap"><p class="hint" style="margin:12px 0 6px"><b class="err">'+um.length+' nama villa di Pembukuan / Google Sheet belum nyambung</b> ke villa di sini. Pilih pasangannya, lalu klik Sinkron sekarang:</p>'+um.map(function(n,k){return '<label class="smr"><span>'+esc(n)+'</span><select data-smap="'+k+'"><option value="">— pilih villa —</option>'+opts.map(function(v){return '<option value="'+esc(v.id)+'"'+(map[n]===v.id?' selected':'')+'>'+esc(v.name)+'</option>'}).join('')+'</select></label>'}).join('')+'</div>':'';
   var mapped=Object.keys(map).filter(function(n){return um.indexOf(n)<0&&map[n]});
   var mappedTxt=mapped.length?'<p class="hint" style="margin:8px 0 0">Pasangan manual: '+mapped.map(function(n){var v=D.villas.find(function(x){return x.id===map[n]});return esc(n)+' → '+esc(v?v.name:'?')+' <a href="#" data-smx="'+esc(n)+'">hapus</a>'}).join(' · ')+'</p>':'';
-  return '<div class="panel"><h2>Jadwal dari aplikasi Pembukuan</h2><p class="hint">Semua booking di Pembukuan otomatis jadi tanggal terisi di sini, <b>dicek tiap 10 menit</b>. Tanggal yang diisi manual di sini tetap aman, nggak ikut kehapus.</p>'+
+  return '<div class="panel"><h2>Jadwal dari Pembukuan &amp; Google Sheet</h2><p class="hint">Semua booking di Pembukuan otomatis jadi tanggal terisi di sini, <b>dicek tiap 10 menit</b>. Tanggal yang ditandain langsung di Google Sheet jadwal (ditulis atau diblok merah) juga ikut keisi, dan kosong lagi kalau tandanya dihapus di Sheet. Tanggal yang diisi manual di sini tetap aman, nggak ikut kehapus.</p>'+
     (i?'<p class="hint" style="margin:10px 0 0">Terakhir sinkron: <b>'+esc(when)+'</b> · '+i.villas+' villa · '+i.nights+' malam terisi dari pembukuan.</p>':'<p class="hint" style="margin:10px 0 0">Belum pernah sinkron otomatis.</p>')+
+    (sh?(sh.err?'<p class="hint" style="margin:6px 0 0"><span class="err">Google Sheet belum kebaca: '+esc(sh.err)+'</span></p>':'<p class="hint" style="margin:6px 0 0">Dari Google Sheet: '+sh.villas+' villa · '+sh.nights+' malam tambahan yang ditandain di Sheet.</p>'):'')+
     mapRows+mappedTxt+
     '<div class="row" style="margin-top:12px"><button class="btn primary" id="sygo">Sinkron sekarang</button></div><div id="syr" class="hint" style="margin-top:10px"></div>'+
     '<details style="margin-top:12px"><summary class="hint" style="cursor:pointer">Cara manual (tempel kode jadwal)</summary><p class="hint">Di aplikasi Pembukuan buka tab Pengaturan lalu klik "Salin kode jadwal", tempel di sini.</p><textarea id="syc" rows="3" placeholder="Tempel kode jadwal di sini"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="syb">Terapkan &amp; Publikasikan</button></div></details></div>';
@@ -864,12 +866,12 @@ function applySync(txt){
 }
 function bindSync(p){
   var go=$('#sygo',p);if(!go)return;var out=$('#syr',p);
-  $$('[data-smap]',p).forEach(function(e){e.onchange=function(){var n=(D.syncInfo.unmatched||[])[+e.dataset.smap];if(!n)return;D.settings.syncMap=Object.assign({},D.settings.syncMap||{});if(e.value)D.settings.syncMap[n]=e.value;else delete D.settings.syncMap[n];markDirty();out.textContent='Pasangan disimpan. Klik Sinkron sekarang buat narik jadwalnya.'}});
+  $$('[data-smap]',p).forEach(function(e){e.onchange=function(){var n=smUn(D.syncInfo)[+e.dataset.smap];if(!n)return;D.settings.syncMap=Object.assign({},D.settings.syncMap||{});if(e.value)D.settings.syncMap[n]=e.value;else delete D.settings.syncMap[n];markDirty();out.textContent='Pasangan disimpan. Klik Sinkron sekarang buat narik jadwalnya.'}});
   $$('[data-smx]',p).forEach(function(e){e.onclick=function(ev){ev.preventDefault();var m=Object.assign({},D.settings.syncMap||{});delete m[e.dataset.smx];D.settings.syncMap=m;markDirty();renderAdmin()}});
   go.onclick=function(){
     if(dirty||saving){out.textContent='Tunggu sampai tulisan "Tersimpan otomatis" muncul, lalu klik lagi.';return}
-    go.disabled=true;out.textContent='Narik jadwal dari Pembukuan…';
-    api('POST','/api/jadwal-sync').then(function(r){return load().then(function(){toast('Jadwal dari Pembukuan udah ditarik');renderAdmin()})}).catch(function(e){go.disabled=false;out.innerHTML='<span class="err">'+esc(e.message||String(e))+'</span>'})};
+    go.disabled=true;out.textContent='Narik jadwal dari Pembukuan & Google Sheet…';
+    api('POST','/api/jadwal-sync').then(function(r){return load().then(function(){toast('Jadwal udah ditarik');renderAdmin()})}).catch(function(e){go.disabled=false;out.innerHTML='<span class="err">'+esc(e.message||String(e))+'</span>'})};
   var b=$('#syb',p);if(b)b.onclick=function(){
     var r=applySync($('#syc',p).value);
     if(r.err){out.innerHTML='<span class="err">'+esc(r.err)+'</span>';return}
@@ -1081,7 +1083,7 @@ function merge3(base,mine,latest){
   var J=function(x){return JSON.stringify(x===undefined?null:x)};
   var out=JSON.parse(JSON.stringify(latest));
   ['settings','highSeason','holidays','syncInfo'].forEach(function(k){if(J(mine[k])!==J(base[k]))out[k]=mine[k]});
-  ['booked','synced'].forEach(function(k){var b=base[k]||{},m=mine[k]||{},o=out[k]=out[k]||{};
+  ['booked','synced','sheeted'].forEach(function(k){var b=base[k]||{},m=mine[k]||{},o=out[k]=out[k]||{};
     Object.keys(Object.assign({},b,m)).forEach(function(id){if(J(m[id])!==J(b[id])){if(m[id]&&m[id].length)o[id]=m[id];else delete o[id]}})});
   var bm={},mm={};(base.villas||[]).forEach(function(v){bm[v.id]=v});(mine.villas||[]).forEach(function(v){mm[v.id]=v});
   var res=[];(out.villas||[]).forEach(function(v){var b=bm[v.id],m=mm[v.id];
@@ -1096,7 +1098,7 @@ function save(auto){
   var btn=$('#saveBtn');
   if(!dirty){if(!auto)toast('Semua udah tersimpan.');return}
   saving=true;var c0=CHG;if(btn){btn.disabled=true;btn.textContent='Menyimpan…'}setSt('d','Menyimpan…');
-  var t=todayDS();Object.keys(D.booked).forEach(function(k){D.booked[k]=D.booked[k].filter(function(d){return d>=t});if(!D.booked[k].length)delete D.booked[k]});Object.keys(D.synced||{}).forEach(function(k){D.synced[k]=D.synced[k].filter(function(d){return d>=t});if(!D.synced[k].length)delete D.synced[k]});
+  var t=todayDS();Object.keys(D.booked).forEach(function(k){D.booked[k]=D.booked[k].filter(function(d){return d>=t});if(!D.booked[k].length)delete D.booked[k]});Object.keys(D.synced||{}).forEach(function(k){D.synced[k]=D.synced[k].filter(function(d){return d>=t});if(!D.synced[k].length)delete D.synced[k]});Object.keys(D.sheeted||{}).forEach(function(k){D.sheeted[k]=D.sheeted[k].filter(function(d){return d>=t});if(!D.sheeted[k].length)delete D.sheeted[k]});
   var pk=Object.keys(PRIV_DIRTY),names={};pk.forEach(function(id){var v=D.villas.find(function(x){return x.id===id});names[id]=v?v.name:''});
   var sk=Object.keys(SETOR_DIRTY);sk.forEach(function(id){if(!names[id]){var v=D.villas.find(function(x){return x.id===id});names[id]=v?v.name:''}});
   var sent=JSON.parse(JSON.stringify(D)),privSent=PRIV_DIRTY,setorSent=SETOR_DIRTY;PRIV_DIRTY={};SETOR_DIRTY={};
