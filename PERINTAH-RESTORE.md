@@ -12,7 +12,7 @@ Token & password JANGAN minta lewat chat: kasih tau aku nama secret-nya, aku isi
 
 SISTEMNYA
 1. Website puncakgovillas.com + /admin: repo GitHub puncakgovillas/website, Cloudflare Worker "website",
-   data di R2 bucket "puncakgovillas-data" (data.json, private.json, setor.json, admins.json, reminders.json, log/, photos/).
+   data di R2 bucket "puncakgovillas-data" (data.json, private.json, setor.json, info.json, admins.json, reminders.json, log/, photos/).
 2. Pembukuan pembukuan.puncakgovillas.com: repo puncakgovillas/pembukuan-villa, Worker "pembukuan-villa",
    D1 database "pembukuan" (tabel docs, users, vers, seq, fotos).
 3. Bot konten/iklan/Shorts konten.puncakgovillas.com: repo puncakgovillas/karyawan-ai-konten, Worker "karyawan-ai-konten",
@@ -22,7 +22,7 @@ lewat service binding KONTEN dan PEMBUKUAN (lihat wrangler.toml masing-masing).
 
 CADANGAN
 - Google Drive akun PGV: My Drive / "Backup PGV" / <YYYY-MM-DD> / berisi website-data.json, website-private.json,
-  website-setor.json, website-admins.json, website-reminders.json, website-log-YYYY-MM.json, website-daftar-foto.json,
+  website-setor.json, website-info.json, website-admins.json, website-reminders.json, website-log-YYYY-MM.json, website-daftar-foto.json,
   pembukuan.json. Foto villa: "Backup PGV/foto/<nama-file>" (nama sama dengan di R2 photos/).
 - Cadangan dibuat otomatis tiap 03:00 WIB (lib/backup.js di repo website).
 - PANDUAN LENGKAP ada di file BACKUP.md di repo puncakgovillas/website. BACA FILE ITU DULU, ikutin bagian 5 (Cara restore)

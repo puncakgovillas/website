@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261222a';
+var APP_VER='20261223a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -349,14 +349,14 @@ function scheduleSave(ms){clearTimeout(AUTO_T);clearTimeout(RETRY_T);AUTO_T=setT
 function busyTyping(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('.modal')}
 function renderAdmin(){
   app.innerHTML='<div class="abar"><div class="wrap"><span class="t">Admin · '+esc(D.settings.brand)+'</span><span class="who">👤 '+esc(USER?USER.name:'')+(isOwner()?' (Pemilik)':isMitra()?' (Mitra)':' (Admin)')+'</span><span id="st" class="st'+(dirty?' d':'')+'">'+(dirty?'Menyimpan otomatis…':'✓ Semua tersimpan otomatis')+'</span><a href="/" target="_blank">Lihat halaman tamu</a>'+(isOwner()?'':'<a href="#" id="chpw">🔑 Ganti password</a>')+'<a href="#" id="logout">Keluar</a><button class="btn" id="saveBtn" title="Perubahan udah disimpan otomatis. Tombol ini buat nyimpen sekarang juga.">Simpan sekarang</button></div></div>'+
-   '<div class="wrap"><div class="tabs">'+(isMitra()?[['villa','Villa Saya'],['cal','Jadwal'+(staleList().length?' ⚠️'+staleList().length:'')]]:[['offer','📤 Kirim ke Tamu'],['villa','Villa'],['dup','Verifikasi'+(pendingCount()?' ('+pendingCount()+')':'')],['cal','Tanggal Terisi'+(staleList().length?' ⚠️'+staleList().length:'')],['hs','High Season & Tgl Merah'],['set','Pengaturan']]).concat(isOwner()?[['log','Riwayat']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" class="'+(A.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'+staleBanner()+'<div id="pane"></div></div>';
+   '<div class="wrap"><div class="tabs">'+(isMitra()?[['villa','Villa Saya'],['cal','Jadwal'+(staleList().length?' ⚠️'+staleList().length:'')]]:[['offer','📤 Kirim ke Tamu'],['villa','Villa'],['info','Info Admin'],['dup','Verifikasi'+(pendingCount()?' ('+pendingCount()+')':'')],['cal','Tanggal Terisi'+(staleList().length?' ⚠️'+staleList().length:'')],['hs','High Season & Tgl Merah'],['set','Pengaturan']]).concat(isOwner()?[['log','Riwayat']]:[]).map(function(t){return '<button data-tab="'+t[0]+'" class="'+(A.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'+staleBanner()+'<div id="pane"></div></div>';
   $$('[data-tab]').forEach(function(b){b.addEventListener('click',function(){A.tab=b.dataset.tab;renderAdmin()})});
   $('#saveBtn').addEventListener('click',function(){save(false)});
   if($('#chpw'))$('#chpw').onclick=function(e){e.preventDefault();changeMyPw()};
-  $('#logout').onclick=function(e){e.preventDefault();if((dirty||saving)&&!window.confirm('Perubahan terakhir lagi disimpan. Tunggu sampai tulisan "Tersimpan otomatis" muncul, atau tetap keluar?'))return;setTok('');USER=null;PRIV={};PRIV_DIRTY={};SETOR={};SETOR_DIRTY={};dirty=false;renderLogin()};
+  $('#logout').onclick=function(e){e.preventDefault();if((dirty||saving)&&!window.confirm('Perubahan terakhir lagi disimpan. Tunggu sampai tulisan "Tersimpan otomatis" muncul, atau tetap keluar?'))return;setTok('');USER=null;PRIV={};PRIV_DIRTY={};SETOR={};SETOR_DIRTY={};INFO={villas:{},umum:[]};dirty=false;renderLogin()};
   bindStale();
   var p=$('#pane');
-  if(A.tab==='villa')paneVilla(p);else if(A.tab==='cal')paneCal(p);else if(A.tab==='hs'&&!isMitra())paneHS(p);else if(A.tab==='dup'&&!isMitra())paneDup(p);else if(A.tab==='log'&&isOwner())paneLog(p);else if(A.tab==='offer'&&!isMitra())paneOffer(p);else if(!isMitra())paneSet(p);else paneVilla(p);
+  if(A.tab==='villa')paneVilla(p);else if(A.tab==='cal')paneCal(p);else if(A.tab==='hs'&&!isMitra())paneHS(p);else if(A.tab==='dup'&&!isMitra())paneDup(p);else if(A.tab==='info'&&!isMitra())paneInfo(p);else if(A.tab==='log'&&isOwner())paneLog(p);else if(A.tab==='offer'&&!isMitra())paneOffer(p);else if(!isMitra())paneSet(p);else paneVilla(p);
 }
 
 var OF={mode:'pasti',ci:'',co:'',fd:'',fs:'',n:'1',g:'',small:false,wa:'',sel:{},key:undefined};
@@ -455,6 +455,69 @@ function paneVilla(p){
     confirmBox('Hapus '+v.name+'?','Villa dan tanggal terisinya bakal dihapus dari halaman ini.','Hapus').then(function(ok){if(!ok)return;D.villas=D.villas.filter(function(x){return x.id!==v.id});delete D.booked[v.id];markDirty();renderAdmin()})
   })});
   }
+}
+
+/* ===== Info Admin: bahan bales tamu (info.json, RAHASIA). Pemilik & admin aja, langsung kesimpen per villa ===== */
+var INFO={villas:{},umum:[]};
+var INF_N=[['negoWd','Weekday'],['negoWe','Weekend'],['negoHs','High season'],['negoNy1','Tahun baru 1 malam'],['negoNy2','Tahun baru 2 malam (total)'],['negoNy3','Tahun baru 3 malam (total)']];
+var INF_T=[['maps','Link maps'],['penjaga','Kontak penjaga di WA'],['wifiNama','Nama wifi'],['wifiPass','Password wifi'],['akses','Akses paling besar','Bus besar / bus 3/4 / mobil'],['parkir','Muat parkir','7 mobil'],['kompor','Kompor'],['gas','Gas'],['riceCooker','Rice cooker'],['survei','Boleh survei'],['videoCall','Boleh video call'],['surveiDengan','Survei / VC sama siapa'],['musik','Musik malam','Luar maks jam 22.00'],['ig','Link video IG']];
+function infoKosong(v){var x=INFO.villas[v.id]||{};return INF_N.concat(INF_T).filter(function(f){return !x[f[0]]}).length}
+function infoIsi(k,x){return /^https:\/\//.test(x)?'<a href="'+esc(x)+'" target="_blank" rel="noopener">'+(k==='maps'?'Buka maps':'Buka link')+'</a>':esc(x)}
+function paneInfo(p){
+  p.innerHTML='<div class="panel"><p class="hint" style="margin:0">Memuat info admin…</p></div>';
+  api('GET','/api/info').then(function(r){INFO={villas:r.villas||{},umum:r.umum||[]};if(A.tab==='info'&&p.isConnected)drawInfo(p)})
+    .catch(function(e){if(p.isConnected)p.innerHTML='<div class="panel"><p class="err">Info admin gagal dimuat: '+esc(e.message)+'</p></div>'});
+}
+function drawInfo(p){
+  var g=[];INFO.umum.forEach(function(x){var b=g.find(function(y){return y.n===x.bagian});if(!b)g.push(b={n:x.bagian,l:[]});b.l.push(x)});
+  var kurang=INFO.umum.filter(function(x){return !x.isi}).length;
+  p.innerHTML='<div class="panel"><h2>Info Admin</h2><p class="hint">🔒 Bahan buat bales tamu. Cuma pemilik & admin yang bisa lihat, nggak tampil ke tamu atau mitra. Harga, kamar, dan fasilitas diambil langsung dari data villa.</p>'+
+    '<details class="infu"'+(A.infU?' open':'')+'><summary>Aturan umum & harga tambahan'+(kurang?' <span class="badge pend">'+kurang+' belum diisi</span>':'')+'</summary>'+
+    g.map(function(b){return '<h3>'+esc(b.n)+'</h3><dl class="infd">'+b.l.map(function(x){return '<div><dt>'+esc(x.hal)+'</dt><dd'+(x.isi?'':' class="ko"')+'>'+(x.isi?infoIsi('maps',x.isi):'Belum diisi')+'</dd></div>'}).join('')+'</dl>'}).join('')+
+    '<button class="btn sm" id="infUe" type="button" style="margin-top:12px">Edit aturan umum</button></details></div>'+
+    '<div class="panel"><div class="srch"><input id="infQ" type="search" placeholder="🔍 Cari nama villa atau lokasi…" value="'+esc(A.q)+'" autocomplete="off"></div><label class="chk" style="margin:12px 0"><input type="checkbox" id="infK"'+(A.infK?' checked':'')+'> Cuma yang belum lengkap</label><div class="vl" id="infL"></div></div>';
+  function fill(){
+    var L=D.villas.filter(function(v){return v.status!=='rejected'}).filter(matchQ).filter(function(v){return !A.infK||infoKosong(v)});
+    $('#infL',p).innerHTML=L.map(function(v){var x=INFO.villas[v.id]||{},n=infoKosong(v);
+      var nego=INF_N.filter(function(f){return x[f[0]]}).map(function(f){return f[1]+' '+rp(x[f[0]])}).join(' · ');
+      var d=(nego?[['Nego paling rendah',esc(nego)]]:[]).concat(INF_T.filter(function(f){return x[f[0]]}).map(function(f){return [f[1],infoIsi(f[0],x[f[0]])]}));
+      return '<div class="vi infv"><div class="inf"><b>'+esc(v.name)+(n?'<span class="badge pend">'+n+' kosong</span>':'<span class="badge on">Lengkap</span>')+'</b><span>'+esc(v.location||'-')+' · '+(v.bedrooms||'-')+' kamar · maks '+(v.capMax||v.capStd||'-')+' orang</span><span>WD '+(v.priceWeekday?rp(v.priceWeekday):'-')+' · WE '+(v.priceWeekend?rp(v.priceWeekend):'-')+(v.priceHigh?' · HS '+rp(v.priceHigh):'')+(v.nyPrice1?' · Tahun baru 1 malam '+rp(v.nyPrice1):'')+(v.nyPrice2?' · Tahun baru 2 malam '+rp(v.nyPrice2):'')+'</span>'+
+        (d.length?'<dl class="infd">'+d.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>'}).join('')+'</dl>':'')+(x.catatan?'<p class="infc">'+esc(x.catatan)+'</p>':'')+'</div><div class="act"><button class="btn sm" data-inf="'+v.id+'">Edit info</button></div></div>'}).join('')||'<p class="hint">Nggak ada villa yang cocok.</p>';
+    $$('[data-inf]',p).forEach(function(b){b.onclick=function(){editInfo(b.dataset.inf,fill)}});
+  }
+  $('#infQ',p).oninput=function(){A.q=this.value;fill()};
+  $('#infK',p).onchange=function(){A.infK=this.checked;fill()};
+  $('.infu',p).ontoggle=function(){A.infU=this.open};
+  $('#infUe',p).onclick=function(){editUmum(function(){drawInfo(p)})};
+  fill();
+}
+/* Modal yang nyimpen langsung ke /api/info; kalau gagal, isian tetap di layar */
+function infoModal(html,body,done){
+  var m=modal(html+'<div class="err"></div><div class="mf"><button class="btn" data-x>Batal</button><button class="btn primary" data-ok>Simpan</button></div>');
+  function snap(){return JSON.stringify($$('input,textarea',m).map(function(i){return i.value}))}
+  var s0=snap();
+  $('[data-x]',m).onclick=function(){if(snap()===s0){m.remove();return}confirmBox('Buang perubahan?','Isian yang barusan kamu ketik belum disimpan.','Buang').then(function(ok){if(ok)m.remove()})};
+  $('[data-ok]',m).onclick=function(){var b=this,o=body(m);if(!o){m.remove();return}b.disabled=true;$('.err',m).textContent='';
+    api('PUT','/api/info',o).then(function(r){INFO={villas:r.villas||{},umum:r.umum||[]};m.remove();toast('Info admin disimpan.');done()})
+      .catch(function(e){b.disabled=false;$('.err',m).textContent='Belum kesimpen: '+e.message})};
+  return m;
+}
+function editInfo(id,done){
+  var v=D.villas.find(function(y){return y.id===id});if(!v)return;var x=INFO.villas[id]||{};
+  var m=infoModal('<h2>Info admin · '+esc(v.name)+'</h2><p class="hint">Kalau nggak tau, biarin kosong.</p><div class="fg">'+
+    '<div class="full privbox"><div class="privh">🔒 Harga paling rendah kalau tamu nego <span class="opt">(per malam, kecuali yang ditulis total)</span></div><div class="fg">'+INF_N.map(function(f){return '<label>'+f[1]+'<input data-if="'+f[0]+'" data-rp inputmode="numeric" value="'+(x[f[0]]?Number(x[f[0]]).toLocaleString('id-ID'):'')+'" placeholder="0"></label>'}).join('')+'</div></div>'+
+    INF_T.map(function(f){return '<label>'+f[1]+'<input data-if="'+f[0]+'" value="'+esc(x[f[0]]||'')+'" placeholder="'+esc(f[2]||'')+'" maxlength="300"></label>'}).join('')+
+    '<label class="full">Catatan<textarea data-if="catatan" rows="3" maxlength="1000">'+esc(x.catatan||'')+'</textarea></label></div>',
+    function(m){var o={},n=0;$$('[data-if]',m).forEach(function(i){var k=i.dataset.if,y=i.hasAttribute('data-rp')?num(i.value):i.value.trim();if((y||'')!==(x[k]||'')){o[k]=y;n++}});
+      if(!n)return null;var b={villas:{},names:{}};b.villas[id]=o;b.names[id]=v.name;return b},done);
+  $$('[data-rp]',m).forEach(function(i){i.oninput=function(){var n=num(i.value);i.value=n?n.toLocaleString('id-ID'):''}});
+}
+function editUmum(done){
+  function row(x){return '<div class="infr"><input data-b value="'+esc(x.bagian)+'" placeholder="Bagian" aria-label="Bagian" maxlength="60"><input data-h value="'+esc(x.hal)+'" placeholder="Hal, misalnya Arang" aria-label="Hal" maxlength="120"><textarea data-s rows="2" placeholder="Belum diisi" aria-label="Isi" maxlength="1000">'+esc(x.isi)+'</textarea><button type="button" class="btn sm" data-rm>Hapus</button></div>'}
+  var m=infoModal('<h2>Aturan umum & harga tambahan</h2><div id="infR">'+INFO.umum.map(row).join('')+'</div><button type="button" class="btn sm" id="infA">+ Tambah baris</button>',
+    function(m){return {umum:$$('.infr',m).map(function(r){return {bagian:$('[data-b]',r).value.trim(),hal:$('[data-h]',r).value.trim(),isi:$('[data-s]',r).value.trim()}})}},done);
+  $('#infR',m).onclick=function(e){if(e.target.hasAttribute('data-rm'))e.target.parentNode.remove()};
+  $('#infA',m).onclick=function(){$('#infR',m).insertAdjacentHTML('beforeend',row({bagian:'',hal:'',isi:''}));$('.infr:last-child input',m).focus()};
 }
 
 /* ===== import excel ===== */

@@ -11,7 +11,7 @@ function authed(request, env) {
   return d === 0;
 }
 
-const FILES = [DATA_KEY, 'admins.json', 'setor.json', 'private.json', 'reminders.json'];
+const FILES = [DATA_KEY, 'admins.json', 'setor.json', 'info.json', 'private.json', 'reminders.json'];
 
 export async function onRequestGet({ request, env }) {
   const miss = needBucket(env); if (miss) return miss;

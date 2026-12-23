@@ -7,6 +7,7 @@ import { DATA_KEY, json, needBucket } from '../../lib/lib.js';
 import { addLog } from '../../lib/log.js';
 import { nameKey } from '../../lib/dupes.js';
 import { getAdmins } from '../../lib/auth.js';
+import { readInfo, saveInfo } from '../../lib/info.js';
 import { backupGet as bGet, backupToDrive } from '../../lib/backup.js';
 
 const BOT = { id: 'bot', name: 'Karyawan AI', role: 'bot' };
@@ -268,4 +269,23 @@ export async function backupPost({ request, env }) {
   const miss = needBucket(env) || checkBot(request, env);
   if (miss) return miss;
   try { return json(await backupToDrive(env)); } catch (e) { return json({ error: e && e.message }, 500); }
+}
+
+// GET /api/bot/info -> info admin semua villa + aturan umum (RAHASIA, buat Karyawan AI admin)
+export async function infoGet({ request, env }) {
+  const miss = needBucket(env) || checkBot(request, env);
+  if (miss) return miss;
+  return json(await readInfo(env), 200, { 'cache-control': 'no-store' });
+}
+// POST /api/bot/info { villas?, umum? } -> cuma ngisi yang masih KOSONG, isian orang nggak ketimpa
+export async function infoPost({ request, env }) {
+  const miss = needBucket(env) || checkBot(request, env);
+  if (miss) return miss;
+  let b;
+  try { b = await request.json(); } catch { return json({ error: 'Data tidak valid.' }, 400); }
+  if (!b || typeof b !== 'object') return json({ error: 'Data tidak valid.' }, 400);
+  try {
+    const r = await saveInfo(env, BOT, { villas: b.villas, umum: b.umum, names: b.names || {}, isiKosong: true });
+    return json({ ok: true, berubah: r.berubah, villa: Object.keys(r.villas).length, umum: r.umum.length });
+  } catch (e) { return json({ error: e.message }, 503); }
 }

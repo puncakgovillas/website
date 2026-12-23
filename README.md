@@ -75,6 +75,11 @@ Robot yang ngecek folder Drive "Foto Villa dan Video Villa/1. Siap PDF", bikin P
 - Robot cuma bisa **nambah** villa baru (selalu `status: "pending"`, nggak tampil ke tamu → pemilik setujui di tab **Verifikasi**) dan **update foto, harga, kapasitas, fasilitas** villa yang udah ada (atas permintaan pemilik, 29 Nov: update lewat folder Drive "1. Siap PDF"). Nama yang udah ada ditolak (409). Nggak bisa hapus villa, ubah jadwal/status.
 - Villa dari folder mitra di Drive: kirim `mitra` (nama akun mitra atau admin, awalan "Mitra"/"Admin" boleh ikut; skrip `--mitra Nival`) → villa baru langsung "Dikelola oleh" mitra itu. Pas ganti foto, mitra cuma dipasang kalau villanya belum dikelola siapa-siapa. Akun mitra belum ada → 404.
 
+## Info Admin (rahasia)
+Tab **Info Admin** di /admin: bahan buat bales tamu per villa (harga nego paling rendah, maps, penjaga, wifi, akses, parkir, survei, musik, IG, catatan) + aturan umum. Disimpan di R2 `info.json`, nggak pernah masuk data publik.
+- `GET/PUT /api/info`: pemilik & admin (staff). Mitra ditolak (403). PUT cuma ganti field yang dikirim; `umum` diganti sekaligus satu daftar.
+- `GET/POST /api/bot/info` (x-bot-key): baca semua / isi yang masih kosong aja (isian orang nggak ketimpa).
+
 ## Harga setor (rahasia)
 `setor.json` di R2 (endpoint `/api/setor`): `setorWd`, `setorSemi`, `setorWe`, `setorHs`, `setorNote` per villa. Nggak pernah masuk data publik. Bisa dilihat/diubah pemilik, semua akun admin (staff), dan mitra (cuma villanya sendiri).
 

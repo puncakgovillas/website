@@ -23,6 +23,7 @@ Cloudflare juga yang pegang **DNS domain** puncakgovillas.com. Kalau akun Cloudf
 | `data.json` | semua villa (nama, harga, fasilitas, daftar foto, status, pengelola), tanggal terisi, high season, tanggal merah, pengaturan, FAQ, promo | publik |
 | `private.json` | nama & no. HP pemilik villa | **RAHASIA** |
 | `setor.json` | harga setor per villa | **RAHASIA** |
+| `info.json` | info admin (harga nego, wifi, penjaga) + aturan umum | **RAHASIA** |
 | `admins.json` | akun admin/staff/mitra + hash password (PBKDF2) | **RAHASIA** |
 | `reminders.json` | status pengingat WA jadwal ke mitra | – |
 | `log/YYYY-MM.json` | riwayat siapa ngubah apa | – |
@@ -41,7 +42,7 @@ Jadwal booking juga udah otomatis ke-sinkron ke Google Sheet (Apps Script `SHEET
 
 ## 3. Backup otomatis (jalan sendiri, nggak perlu diapa-apain)
 
-- **Tiap hari 03:00 WIB** (cron Worker website, `lib/backup.js`): `data.json`, `private.json`, `setor.json`, `admins.json`,
+- **Tiap hari 03:00 WIB** (cron Worker website, `lib/backup.js`): `data.json`, `private.json`, `setor.json`, `info.json`, `admins.json`,
   `reminders.json`, log bulan ini, daftar semua foto, dan **seluruh database Pembukuan** dikirim ke
   **Google Drive akun PGV → My Drive / `Backup PGV` / `<tanggal>`**.
   Disimpan 30 hari terakhir + tiap tanggal 1 disimpan selamanya (cadangan bulanan). Folder lama masuk Sampah Drive.
@@ -49,7 +50,7 @@ Jadwal booking juga udah otomatis ke-sinkron ke Google Sheet (Apps Script `SHEET
   kelar ±6 hari setelah aktif, habis itu cuma foto baru). Catatan foto yang udah: R2 `backup-foto.json`.
 - Kalau ada yang gagal, bot konten lapor ke grup Telegram Kantor PGV. Status terakhir disimpan di KV `backup:terakhir`.
 - Jalanin manual kapan aja: `POST https://puncakgovillas.com/api/bot/backup` (header `x-bot-key`) — Claude bisa.
-- Ambil satu file mentah: `GET /api/bot/backup?f=data|private|setor|admins|reminders|log-2026-12|foto` (x-bot-key),
+- Ambil satu file mentah: `GET /api/bot/backup?f=data|private|setor|info|admins|reminders|log-2026-12|foto` (x-bot-key),
   pembukuan: `GET https://pembukuan.puncakgovillas.com/agent/backup` (Bearer AGENT_TOKEN).
 
 **Folder `Backup PGV` di Drive isinya data rahasia (no. HP pemilik, harga setor, hash password). Jangan dibagikan ke siapa pun.**
@@ -78,7 +79,7 @@ Atau minta Claude: "restore website dari backup tanggal X".
 1. Ganti dulu `ADMIN_PASSWORD` + `BOT_KEY` di Cloudflare, cek tab Riwayat siapa yang ngubah, hapus akun admin yang aneh.
 2. Paling cepat: ambil versi sebelum rusak dari R2 `backups/<jam>.json` (Cloudflare → R2 → puncakgovillas-data → backups), atau dari Drive `Backup PGV/<tanggal>/website-data.json`.
 3. `npx wrangler r2 object put puncakgovillas-data/data.json --file website-data.json --content-type application/json --remote`
-4. Sama untuk `private.json`, `setor.json`, `admins.json` kalau ikut rusak.
+4. Sama untuk `private.json`, `setor.json`, `info.json`, `admins.json` kalau ikut rusak.
 5. Kode website diubah orang? Kode asli ada di GitHub → Workers & Pages → website → Deployments → rollback ke deploy lama, atau push ulang `main`.
 
 ### B. Akun Cloudflare hilang total / Worker & R2 kehapus
