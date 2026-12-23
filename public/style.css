@@ -424,3 +424,15 @@ main.wrap+.promo{margin-top:10px}
 .fg>*{min-width:0}
 .setorbox .money input{min-width:0;width:100%}
 @media(max-width:600px){.setorbox .fg{grid-template-columns:1fr}}
+
+/* Info Admin */
+.infu summary{cursor:pointer;font-weight:700}
+.infu h3{font-size:14px;margin:16px 0 6px}
+.infd{margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px}
+.infd dt{font-size:12px;color:var(--muted)}
+.infd dd{margin:0;font-size:14px;overflow-wrap:anywhere}
+.infd .ko{color:#7a4a12}
+.vi.infv{align-items:flex-start}
+.infc{margin:10px 0 0;font-size:13.5px;white-space:pre-line;overflow-wrap:anywhere}
+.infr{display:grid;grid-template-columns:1fr 1.4fr 2fr auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.infr{grid-template-columns:1fr 1fr}.infr textarea{grid-column:1/-1}.infr .btn{justify-self:start}}
