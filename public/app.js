@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261226a';
+var APP_VER='20261226b';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -124,7 +124,7 @@ function renderGuest(){if(isMitraDevice()){renderMitraBlock();return}
   app.innerHTML=
    (dirty?'<div class="draftbar">Ini preview. Perubahan belum disimpan. <a href="/admin">Balik ke admin</a></div>':'')+
    promoTicker()+
-   '<header class="hero" style="background-image:linear-gradient(180deg,rgba(12,34,22,.78) 0%,rgba(12,34,22,.55) 45%,rgba(16,44,28,.75) 100%),url(&quot;'+BG+'&quot;)"><div class="wrap"><div class="logo"><img src="'+LOGO+'" alt="'+esc(s.brand)+'"></div><h1>Cari villa yang kosong<br>di tanggal kamu</h1><p>'+esc(s.tagline)+'</p><div class="htrust"><span>🏡 <b>'+visVillas().length+'</b> villa di Puncak</span><span>🏢 Kantor sendiri di Puncak</span><span>💬 Booking via WhatsApp</span></div></div></header>'+
+   '<header class="hero" style="background-image:linear-gradient(180deg,rgba(12,34,22,.78) 0%,rgba(12,34,22,.55) 45%,rgba(16,44,28,.75) 100%),url(&quot;'+BG+'&quot;)"><div class="wrap"><div class="logo"><img src="'+LOGO+'" alt="'+esc(s.brand)+'"></div><h1>Sewa villa di Puncak,<br>cek yang kosong di tanggal kamu</h1><p>'+esc(s.tagline)+'</p><div class="htrust"><span>🏡 <b>'+visVillas().length+'</b> villa di Puncak</span><span>🏢 Kantor sendiri di Puncak</span><span>💬 Booking via WhatsApp</span></div></div></header>'+
    '<main class="wrap"><form id="sf" class="search" novalidate>'+
      '<div class="sfh"><b>🔎 Cek villa yang kosong</b><span>Isi 3 kolom ini, langsung keluar villa yang available + harganya</span></div>'+
      '<label class="fd"><span class="fl">📅 Check-in</span><input type="date" name="ci" min="'+t+'" value="'+esc(G.ci)+'"></label>'+
@@ -1256,6 +1256,6 @@ function route(){
   if(isAdminPath()){if(!TOK){renderLogin();return}api('GET','/api/login').then(startAdmin).catch(function(){setTok('');renderLogin()})}
   else renderGuest();
 }
-app.innerHTML='<div class="loading">Memuat…</div>';
+if(!app.querySelector('.hero'))app.innerHTML='<div class="loading">Memuat…</div>';
 load().then(route).catch(function(){app.innerHTML='<div class="loading">Gagal memuat data. Coba refresh halaman ini.</div>'});
 })();

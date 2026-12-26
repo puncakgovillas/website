@@ -22,7 +22,7 @@ import { runReminders } from './lib/reminder.js';
 import { runNotif } from './lib/notif.js';
 import { backupToDrive, backupFotoBatch } from './lib/backup.js';
 import { picuTertunda, picuJadwal } from './lib/picu.js';
-import { handleSeo, loadSite, homeSeoBlock, HOME_LD, homeTitle, homeDesc } from './lib/seo.js';
+import { handleSeo, loadSite, homeSeoBlock, homeHero, HOME_LD, homeTitle, homeDesc } from './lib/seo.js';
 
 
 const HF_OK = /^\/hf\/Xenova\/clip-vit-base-patch32\/resolve\/main\/[A-Za-z0-9_./-]+$/;
@@ -75,11 +75,11 @@ export default {
       return photoFile.onRequestGet({ request, env, ctx, params: { name: m[1] } });
     }
     // Perangkat yang pernah login akun mitra (cookie pgv_m) nggak boleh buka katalog tamu
-    if (request.method === 'GET' && /(^|;\s*)pgv_m=1/.test(request.headers.get('cookie') || '') && (url.pathname === '/' || /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking)\/?$/.test(url.pathname))) {
+    if (request.method === 'GET' && /(^|;\s*)pgv_m=1/.test(request.headers.get('cookie') || '') && (url.pathname === '/' || /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking|harga-sewa-villa-puncak)\/?$/.test(url.pathname))) {
       return new Response(MITRA_BLOCK, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
     }
     // Halaman buat Google: detail villa, per area, per kategori, sitemap, robots
-    if (request.method === 'GET' && /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking|sitemap\.xml|robots\.txt)\/?$/.test(url.pathname)) {
+    if (request.method === 'GET' && /^\/(villa(\/[^/]*|-[a-z0-9-]+)?|sewa-villa-[a-z0-9-]+|panduan-booking|harga-sewa-villa-puncak|sitemap\.xml|robots\.txt)\/?$/.test(url.pathname)) {
       try { const r = await handleSeo(request, env); if (r) return r; } catch (e) { console.error('seo', e); }
     }
     // /admin: manifest aplikasi "PGV Admin" langsung dari server (iPhone ambil manifest sebelum script jalan)
@@ -100,7 +100,8 @@ export default {
         html = html.replace(/<title>[^<]*<\/title>/, '<title>' + at(homeTitle(site)) + '</title>')
           .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + at(homeDesc(site)) + '">');
         html = html.replace('</head>', '<link rel="canonical" href="https://puncakgovillas.com/">\n<script type="application/ld+json">' + JSON.stringify(HOME_LD(site)).replace(/</g, '\\u003c') + '</script>\n</head>')
-          .replace('</body>', homeSeoBlock(site) + '\n</body>');
+          .replace('<div id="app"></div>', () => '<div id="app">' + homeHero(site) + '</div>')
+          .replace('</body>', () => homeSeoBlock(site) + '\n</body>');
         return new Response(html, { status: res.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=120' } });
       } catch (e) { console.error('home seo', e); return res; }
     }
