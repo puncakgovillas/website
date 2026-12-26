@@ -66,11 +66,13 @@ export async function onRequestPut({ request, env }) {
   return json({ ok: true, rev: next.rev, villas: next.villas.map((v) => ({ id: v.id, updatedBy: v.updatedBy, updatedAt: v.updatedAt, calAt: v.calAt, calBy: v.calBy })) });
 }
 
-// Akun admin (staff) cuma boleh ngubah tanggal terisi villa yang ditugasin ke dia (ownerAcc), dan nggak boleh ganti pengelola villa.
+// Akun admin (staff) cuma boleh ngubah tanggal terisi villa yang ditugasin ke dia (ownerAcc), kecuali dikasih akses
+// jadwal semua villa (canCalAll, diatur pemilik di Pengaturan > Akun admin). Dua-duanya nggak boleh ganti pengelola villa.
 function limitStaff(current, incoming, user) {
   const cur = new Map((current.villas || []).map((v) => [v.id, v]));
   const mine = (id) => { const o = cur.get(id); return o ? o.ownerAcc === user.id : false; };
   incoming.villas.forEach((v) => { const o = cur.get(v.id); if (o) { if (o.ownerAcc) v.ownerAcc = o.ownerAcc; else delete v.ownerAcc; } else delete v.ownerAcc; });
+  if (user.canCalAll) return;
   for (const key of ['booked', 'synced', 'sheeted']) {
     const ob = current[key] || {}, nb = incoming[key] || (incoming[key] = {});
     const ids = new Set([...Object.keys(ob), ...Object.keys(nb)]);

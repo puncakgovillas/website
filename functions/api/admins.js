@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
   const miss = needBucket(env); if (miss) return miss;
   const { error } = await requireUser(request, env, 'owner'); if (error) return error;
   const list = await getAdmins(env);
-  return json({ admins: list.map((a) => ({ id: a.id, name: a.name, createdAt: a.createdAt, canSeeOwner: !!a.canSeeOwner, type: a.type === 'mitra' ? 'mitra' : 'staff', phone: a.phone || '' })) });
+  return json({ admins: list.map((a) => ({ id: a.id, name: a.name, createdAt: a.createdAt, canSeeOwner: !!a.canSeeOwner, canCalAll: !!a.canCalAll, type: a.type === 'mitra' ? 'mitra' : 'staff', phone: a.phone || '' })) });
 }
 
 // POST /api/admins { name, password } -> tambah admin / ganti password kalau namanya sudah ada (pemilik)
@@ -46,7 +46,7 @@ export async function onRequestDelete({ request, env }) {
   return json({ ok: true });
 }
 
-// PATCH /api/admins { id, canSeeOwner } -> atur boleh/tidak lihat kontak pemilik (pemilik)
+// PATCH /api/admins { id, canSeeOwner, canCalAll } -> atur boleh/tidak lihat kontak pemilik & ubah jadwal semua villa (pemilik)
 export async function onRequestPatch({ request, env }) {
   const miss = needBucket(env); if (miss) return miss;
   const { user, error } = await requireUser(request, env, 'owner'); if (error) return error;
@@ -63,7 +63,8 @@ export async function onRequestPatch({ request, env }) {
     items.push({ t: 'akun', text: (ph ? 'Isi nomor WA ' : 'Hapus nomor WA ') + a.name });
   }
   if ('canSeeOwner' in b && a.type !== 'mitra') { a.canSeeOwner = !!b.canSeeOwner; items.push({ t: 'akun', text: (a.canSeeOwner ? 'Kasih akses kontak pemilik ke ' : 'Cabut akses kontak pemilik dari ') + a.name }); }
-  if (b.type === 'mitra' || b.type === 'staff') { a.type = b.type; if (a.type === 'mitra') a.canSeeOwner = false; a.ver = (a.ver || 1) + 1; items.push({ t: 'akun', text: 'Ubah jenis akun ' + a.name + ' jadi ' + (a.type === 'mitra' ? 'mitra' : 'admin') }); }
+  if ('canCalAll' in b && a.type !== 'mitra') { a.canCalAll = !!b.canCalAll; items.push({ t: 'akun', text: (a.canCalAll ? 'Kasih akses ubah jadwal semua villa ke ' : 'Cabut akses ubah jadwal semua villa dari ') + a.name }); }
+  if (b.type === 'mitra' || b.type === 'staff') { a.type = b.type; if (a.type === 'mitra') { a.canSeeOwner = false; a.canCalAll = false; } a.ver = (a.ver || 1) + 1; items.push({ t: 'akun', text: 'Ubah jenis akun ' + a.name + ' jadi ' + (a.type === 'mitra' ? 'mitra' : 'admin') }); }
   if ('wa' in b) {
     const raw = String(b.wa || '').trim(), wa = raw ? normWa(raw) : '';
     if (raw && !wa) return json({ error: 'No. WA nggak valid. Contoh: 081234567890' }, 400);
