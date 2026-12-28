@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261226b';
+var APP_VER='20261228a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -1252,7 +1252,9 @@ function paneLog(p){
 function isAdminPath(){return /^\/admin\/?$/.test(location.pathname)}
 function load(){return fetch('/api/data',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(setData)}
 function route(){
-  try{var qp=new URLSearchParams(location.search),pk=qp.get('pilih');if(pk&&!isAdminPath()){var ci=qp.get('ci'),co=qp.get('co'),fd=qp.get('dari'),fs=qp.get('sampai'),fn=Math.max(1,num(qp.get('n'))||1);if(/^\d{4}-\d{2}-\d{2}$/.test(fd||'')&&/^\d{4}-\d{2}-\d{2}$/.test(fs||'')&&addDays(fd,fn)<=fs){G.flex={dari:fd,sampai:fs,n:fn};ci=fd;co=addDays(fd,fn)}if(/^\d{4}-\d{2}-\d{2}$/.test(ci||'')&&/^\d{4}-\d{2}-\d{2}$/.test(co||'')&&co>ci){G.ci=ci;G.co=co;G.g=String(num(qp.get('g'))||'');G.pick=pk.split(',').filter(Boolean).slice(0,30);G.searched=!!num(G.g);setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}}catch(e){}
+  try{var qp=new URLSearchParams(location.search),pk=qp.get('pilih');if(pk&&!isAdminPath()){var ci=qp.get('ci'),co=qp.get('co'),fd=qp.get('dari'),fs=qp.get('sampai'),fn=Math.max(1,num(qp.get('n'))||1);if(/^\d{4}-\d{2}-\d{2}$/.test(fd||'')&&/^\d{4}-\d{2}-\d{2}$/.test(fs||'')&&addDays(fd,fn)<=fs){G.flex={dari:fd,sampai:fs,n:fn};ci=fd;co=addDays(fd,fn)}if(/^\d{4}-\d{2}-\d{2}$/.test(ci||'')&&/^\d{4}-\d{2}-\d{2}$/.test(co||'')&&co>ci){G.ci=ci;G.co=co;G.g=String(num(qp.get('g'))||'');G.pick=pk.split(',').filter(Boolean).slice(0,30);G.searched=!!num(G.g);setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}
+    // Link tanggal: /?ci=YYYY-MM-DD&co=YYYY-MM-DD&g=25 (tanpa pilih) -> form keisi & langsung nampilin semua villa yang kosong dan muat
+    else if(!isAdminPath()){var c1=qp.get('ci')||'',c2=qp.get('co')||'',g1=num(qp.get('g'));if(/^\d{4}-\d{2}-\d{2}$/.test(c1)&&/^\d{4}-\d{2}-\d{2}$/.test(c2)&&c2>c1&&c1>=todayDS()){G.ci=c1;G.co=c2;G.g=String(g1||'');G.searched=!!g1;if(g1)setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}}catch(e){}
   if(isAdminPath()){if(!TOK){renderLogin();return}api('GET','/api/login').then(startAdmin).catch(function(){setTok('');renderLogin()})}
   else renderGuest();
 }
