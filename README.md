@@ -19,6 +19,7 @@ Deploy otomatis dari branch `main` lewat Cloudflare Workers Builds.
 
 ## Link buat dikirim ke tamu
 - Semua villa kosong & muat: `/?ci=2027-01-09&co=2027-01-10&g=25` (tanggal + jumlah orang langsung keisi, hasil langsung tampil).
+- Saring fasilitas: tambah `&f=billiard` (bisa juga `kolam`, `karaoke`; gabung pakai koma = semuanya harus ada). Dibaca dari daftar fasilitas villa (`FAC` di app.js).
 - Villa pilihan admin: `/?pilih=id1,id2&ci=...&co=...&g=...` (maks 30 villa).
 
 ## Akun admin
