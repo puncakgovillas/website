@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261228b';
+var APP_VER='20261229a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -241,8 +241,8 @@ function msgBox(title,body,waText){
   return '<div class="empty"><b>'+title+'</b>'+body+(s.wa&&waText?'<div><a class="btn wa" target="_blank" rel="noopener" href="'+waLink(waText)+'">Tanya admin via WhatsApp</a></div>':'')+'</div>';
 }
 /* Saringan fasilitas dari link: &f=billiard,karaoke (semua harus ada). Dicek dari daftar fasilitas villa */
-var FAC={billiard:['Billiard',/bill?i?y?ard?\b/i],kolam:['Kolam renang',/kolam(?!\s*(ikan|pancing))|swimming|\bpool\b/i],karaoke:['Karaoke',/kara(o|u)ke/i]};
-function facOk(v){return (G.fac||[]).every(function(k){return (v.facilities||[]).some(function(x){return FAC[k][1].test(x)})})}
+var FACF={billiard:['Billiard',/bill?i?y?ard?\b/i],kolam:['Kolam renang',/kolam(?!\s*(ikan|pancing))|swimming|\bpool\b/i],karaoke:['Karaoke',/kara(o|u)ke/i]};
+function facOk(v){return (G.fac||[]).every(function(k){return (v.facilities||[]).some(function(x){return FACF[k][1].test(x)})})}
 function search(){
   var res=$('#res'),s=D.settings,ci=G.ci,co=G.co,g=num(G.g),lo=num(G.bmin),hi=num(G.bmax);if(lo&&hi&&lo>hi){var tmp=lo;lo=hi;hi=tmp}var b=lo||hi,unit=G.bmode==='night'?' per malam':' total',bl=lo&&hi?rp(lo)+' – '+rp(hi):hi?'maks '+rp(hi):lo?'mulai '+rp(lo):'';
   if(!ci||!co||co<=ci){res.innerHTML=msgBox('Pilih tanggal dulu ya','Isi tanggal check-in dan check-out.');return}
@@ -250,7 +250,7 @@ function search(){
   var ns=nights(ci,co);
   var dt=fmtD(ci,{weekday:'short'})+' – '+fmtD(co,{weekday:'short'});
   var askTxt='Halo '+s.brand+', saya cari villa\nCheck-in: '+fmtD(ci,{weekday:'long'})+'\nCheck-out: '+fmtD(co,{weekday:'long'})+' ('+ns.length+' malam)\nJumlah tamu: '+g+' orang'+(b?'\nBudget: '+bl+unit:'')+'\nAda yang available?';
-  var fac=G.fac||[],facN=fac.map(function(k){return FAC[k][0]}).join(' + ');if(fac.length)askTxt=askTxt.replace('\nAda yang available?','\nHarus ada: '+facN+'\nAda yang available?');
+  var fac=G.fac||[],facN=fac.map(function(k){return FACF[k][0]}).join(' + ');if(fac.length)askTxt=askTxt.replace('\nAda yang available?','\nHarus ada: '+facN+'\nAda yang available?');
   function bindFac(){var x=$('#facx');if(x)x.onclick=function(){G.fac=null;try{history.replaceState(null,'','/?ci='+G.ci+'&co='+G.co+'&g='+num(G.g))}catch(e){}search()}}
   var facBtn=fac.length?'<p style="margin:0 0 12px"><button type="button" class="btn sm" id="facx">Lihat semua villa, nggak harus ada '+esc(facN.toLowerCase())+'</button></p>':'';
   var act=D.villas.filter(function(v){return v.active!==false&&!v.status});
@@ -1261,7 +1261,7 @@ function load(){return fetch('/api/data',{cache:'no-store'}).then(function(r){if
 function route(){
   try{var qp=new URLSearchParams(location.search),pk=qp.get('pilih');if(pk&&!isAdminPath()){var ci=qp.get('ci'),co=qp.get('co'),fd=qp.get('dari'),fs=qp.get('sampai'),fn=Math.max(1,num(qp.get('n'))||1);if(/^\d{4}-\d{2}-\d{2}$/.test(fd||'')&&/^\d{4}-\d{2}-\d{2}$/.test(fs||'')&&addDays(fd,fn)<=fs){G.flex={dari:fd,sampai:fs,n:fn};ci=fd;co=addDays(fd,fn)}if(/^\d{4}-\d{2}-\d{2}$/.test(ci||'')&&/^\d{4}-\d{2}-\d{2}$/.test(co||'')&&co>ci){G.ci=ci;G.co=co;G.g=String(num(qp.get('g'))||'');G.pick=pk.split(',').filter(Boolean).slice(0,30);G.searched=!!num(G.g);setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}
     // Link tanggal: /?ci=YYYY-MM-DD&co=YYYY-MM-DD&g=25 (tanpa pilih) -> form keisi & langsung nampilin semua villa yang kosong dan muat
-    else if(!isAdminPath()){var c1=qp.get('ci')||'',c2=qp.get('co')||'',g1=num(qp.get('g'));if(/^\d{4}-\d{2}-\d{2}$/.test(c1)&&/^\d{4}-\d{2}-\d{2}$/.test(c2)&&c2>c1&&c1>=todayDS()){G.ci=c1;G.co=c2;G.g=String(g1||'');G.fac=String(qp.get('f')||'').toLowerCase().split(',').filter(function(k,i,a){return Object.prototype.hasOwnProperty.call(FAC,k)&&a.indexOf(k)===i});G.searched=!!g1;if(g1)setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}}catch(e){}
+    else if(!isAdminPath()){var c1=qp.get('ci')||'',c2=qp.get('co')||'',g1=num(qp.get('g'));if(/^\d{4}-\d{2}-\d{2}$/.test(c1)&&/^\d{4}-\d{2}-\d{2}$/.test(c2)&&c2>c1&&c1>=todayDS()){G.ci=c1;G.co=c2;G.g=String(g1||'');G.fac=String(qp.get('f')||'').toLowerCase().split(',').filter(function(k,i,a){return Object.prototype.hasOwnProperty.call(FACF,k)&&a.indexOf(k)===i});G.searched=!!g1;if(g1)setTimeout(function(){var r=$('#res');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:'smooth',block:'start'})},300)}}}catch(e){}
   if(isAdminPath()){if(!TOK){renderLogin();return}api('GET','/api/login').then(startAdmin).catch(function(){setTok('');renderLogin()})}
   else renderGuest();
 }
