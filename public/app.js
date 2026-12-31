@@ -1,5 +1,5 @@
 (function(){
-var APP_VER='20261229a';
+var APP_VER='20261231a';
 var REVIEW='https://search.google.com/local/writereview?placeid=ChIJV_2289izaS4RlV7yEXwprEM';
 var RAW={};
 var DEFS={brand:'PuncakGoVillas',tagline:'Pilih tanggal, jumlah orang, dan budget kamu. Kami tampilkan villa yang masih kosong.',wa:'',priceMode:'total',showOver:true,overPct:20};
@@ -666,6 +666,8 @@ function buGroup(files,mode){var groups=[];
 function buMitras(){return isOwner()?ACCS.slice():[]}
 function buAccSel(i,g){var ms=buMitras();if(!ms.length)return '';if(g.acc===undefined)g.acc=g.match&&g.match.ownerAcc||'';
   return '<select data-acc="'+i+'" title="Dikelola oleh" style="width:auto;max-width:200px"><option value="">Dikelola: Tim</option>'+accOptions(g.acc)+'</select>'}
+/* Mitra wajib isi kapasitas normal & maksimal: villa baru, atau villa lama yang kapasitasnya masih bolong */
+function buNeedCap(g){return isMitra()&&(!g.match||!g.match.capStd||!g.match.capMax)}
 function bulkUpload(){
   if(isOwner()&&!ACCS.length)loadAccs();
   fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&j.v!==APP_VER&&window.confirm('Ada versi baru fitur upload. Muat ulang halaman dulu ya (data yang udah kesimpen aman).'))location.reload()}).catch(function(){});
@@ -682,15 +684,16 @@ function bulkUpload(){
     groups.forEach(function(g){var nm=buName(g.src);g.name=nm.name;g.kamarFromName=nm.kamar;g.match=idx[buKey(g.name)]||null});
     if(!groups.length){$('#buL',m).innerHTML='';$('#buE',m).textContent=mode==='pdf'?'Nggak ada file PDF yang kepilih.':'Di folder itu nggak ketemu foto (JPG/PNG) atau PDF. Pastiin isinya subfolder per villa.';$('[data-ok]',m).disabled=true;return}
     $('#buE',m).textContent='';$('#buO',m).style.display='';
-    $('#buL',m).innerHTML='<p class="hint" style="margin:0 0 6px">'+groups.length+' villa ketemu. Nama bisa diedit dulu sebelum mulai. Villa yang namanya sama dengan yang udah ada bakal <b>diupdate</b> (ikut pilihan "Data buat villa yang udah ada" di atas).'+(buMitras().length?' Pilih juga <b>dikelola siapa</b>: kalau dikelola mitra, mitra itu yang update jadwalnya.':'')+'</p>'+(buMitras().length&&groups.length>1?'<label style="flex-direction:row;align-items:center;gap:8px;margin:0 0 8px">Set semua dikelola: <select id="buAll" style="width:auto"><option value="-">— pilih —</option><option value="">Tim admin</option>'+buMitras().map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>'}).join('')+'</select></label>':'')+'<div class="bul">'+groups.map(function(g,i){return '<div class="bur" data-i="'+i+'"><input value="'+esc(g.name)+'" data-nm="'+i+'">'+(isMitra()?'<input data-ph="'+i+'" inputmode="tel" placeholder="No. HP pemilik villa" style="max-width:170px'+(g.match?';display:none':'')+'">':'')+buAccSel(i,g)+'<span class="badge'+(g.match?'':' on')+'">'+(g.match?'Update':'Baru')+'</span><span class="bus">'+(g.imgs.length?g.imgs.length+' foto':'')+(g.pdf?(g.imgs.length?' + ':'')+'PDF':'')+(g.skipped.length?' · '+g.skipped.length+' HEIC dilewati':'')+'</span></div>'}).join('')+'</div>';
-    $$('[data-nm]',m).forEach(function(inp){inp.oninput=function(){var g=groups[+inp.dataset.nm];g.name=inp.value.trim();g.match=myVillas().find(function(v){return buKey(v.name)===buKey(g.name)})||null;var b=inp.parentNode.querySelector('.badge');b.className='badge'+(g.match?'':' on');b.textContent=g.match?'Update':'Baru';var ph=inp.parentNode.querySelector('[data-ph]');if(ph)ph.style.display=g.match?'none':''}});
+    $('#buL',m).innerHTML='<p class="hint" style="margin:0 0 6px">'+groups.length+' villa ketemu. Nama bisa diedit dulu sebelum mulai. Villa yang namanya sama dengan yang udah ada bakal <b>diupdate</b> (ikut pilihan "Data buat villa yang udah ada" di atas).'+(buMitras().length?' Pilih juga <b>dikelola siapa</b>: kalau dikelola mitra, mitra itu yang update jadwalnya.':'')+'</p>'+(buMitras().length&&groups.length>1?'<label style="flex-direction:row;align-items:center;gap:8px;margin:0 0 8px">Set semua dikelola: <select id="buAll" style="width:auto"><option value="-">— pilih —</option><option value="">Tim admin</option>'+buMitras().map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>'}).join('')+'</select></label>':'')+'<div class="bul">'+groups.map(function(g,i){return '<div class="bur" data-i="'+i+'"><input value="'+esc(g.name)+'" data-nm="'+i+'">'+(isMitra()?'<input data-ph="'+i+'" inputmode="tel" placeholder="No. HP pemilik villa" style="max-width:170px'+(g.match?';display:none':'')+'"><input data-cs="'+i+'" inputmode="numeric" placeholder="Kap. normal" title="Kapasitas normal (orang)" style="max-width:110px'+(buNeedCap(g)?'':';display:none')+'"><input data-cm="'+i+'" inputmode="numeric" placeholder="Kap. maks" title="Kapasitas maksimal (orang)" style="max-width:110px'+(buNeedCap(g)?'':';display:none')+'">':'')+buAccSel(i,g)+'<span class="badge'+(g.match?'':' on')+'">'+(g.match?'Update':'Baru')+'</span><span class="bus">'+(g.imgs.length?g.imgs.length+' foto':'')+(g.pdf?(g.imgs.length?' + ':'')+'PDF':'')+(g.skipped.length?' · '+g.skipped.length+' HEIC dilewati':'')+'</span></div>'}).join('')+'</div>';
+    $$('[data-nm]',m).forEach(function(inp){inp.oninput=function(){var g=groups[+inp.dataset.nm];g.name=inp.value.trim();g.match=myVillas().find(function(v){return buKey(v.name)===buKey(g.name)})||null;var b=inp.parentNode.querySelector('.badge');b.className='badge'+(g.match?'':' on');b.textContent=g.match?'Update':'Baru';var ph=inp.parentNode.querySelector('[data-ph]');if(ph)ph.style.display=g.match?'none':'';$$('[data-cs],[data-cm]',inp.parentNode).forEach(function(c){c.style.display=buNeedCap(g)?'':'none'})}});
+    $$('[data-cs],[data-cm]',m).forEach(function(inp){inp.oninput=function(){inp.value=inp.value.replace(/\D/g,'').slice(0,3);var c=inp.dataset.cs;if(c!=null)groups[+c].capStd=num(inp.value);else groups[+inp.dataset.cm].capMax=num(inp.value)}});
     $$('[data-acc]',m).forEach(function(sel){sel.onchange=function(){groups[+sel.dataset.acc].acc=sel.value}});
     if($('#buAll',m))$('#buAll',m).onchange=function(){var val=this.value;if(val==='-')return;$$('[data-acc]',m).forEach(function(sel){sel.value=val;groups[+sel.dataset.acc].acc=val})};
     $$('[data-ph]',m).forEach(function(inp){inp.oninput=function(){groups[+inp.dataset.ph].phone=inp.value.trim()}});
     $('[data-ok]',m).disabled=false}
   $('#buFi',m).onchange=function(){picked(this.files,'folder');this.value=''};
   $('#buPi',m).onchange=function(){picked(this.files,'pdf');this.value=''};
-  $('[data-ok]',m).onclick=function(){if(running)return;if(isMitra()){var kosong=groups.filter(function(g){return g.name&&!g.match&&String(g.phone||'').replace(/\D/g,'').length<9});if(kosong.length){$('#buE',m).textContent='Isi dulu No. HP pemilik villa buat: '+kosong.map(function(g){return g.name}).join(', ');return}$('#buE',m).textContent=''}running=true;var phMode=$('#buPh',m).value,over=$('#buDt',m).value==='over';$('[data-ok]',m).disabled=true;$('#buF',m).disabled=$('#buP',m).disabled=true;$$('[data-nm]',m).forEach(function(i){i.disabled=true});
+  $('[data-ok]',m).onclick=function(){if(running)return;if(isMitra()){var kosong=groups.filter(function(g){return g.name&&!g.match&&String(g.phone||'').replace(/\D/g,'').length<9});if(kosong.length){$('#buE',m).textContent='Isi dulu No. HP pemilik villa buat: '+kosong.map(function(g){return g.name}).join(', ');return}var noCap=groups.filter(function(g){return g.name&&buNeedCap(g)&&(!g.capStd||!g.capMax)});if(noCap.length){$('#buE',m).textContent='Isi dulu kapasitas normal & maksimal buat: '+noCap.map(function(g){return g.name}).join(', ');return}$('#buE',m).textContent=''}running=true;var phMode=$('#buPh',m).value,over=$('#buDt',m).value==='over';$('[data-ok]',m).disabled=true;$('#buF',m).disabled=$('#buP',m).disabled=true;$$('[data-nm]',m).forEach(function(i){i.disabled=true});
     var done=0,fails=0,report=[];
     function stat(i,txt,cls){var r=$('.bur[data-i="'+i+'"] .bus',m);if(r){r.textContent=txt;r.className='bus'+(cls?' '+cls:'')}}
     function one(i){if(!running)return Promise.resolve();if(i>=groups.length)return Promise.resolve();var g=groups[i];if(!g.name){stat(i,'dilewati (nama kosong)','bad');return one(i+1)}
@@ -712,7 +715,7 @@ function bulkUpload(){
           if(!running&&!up.length)return;
           v.photos=cur.concat(up).slice(0,MAXPH);
           var d=info||{},fill=function(f,val){if(val&&(isNew||over||!v[f]))v[f]=val};
-          fill('bedrooms',d.kamar||g.kamarFromName);fill('bathrooms',d.mandi);fill('capMax',d.kap);fill('location',d.lok);
+          fill('bedrooms',d.kamar||g.kamarFromName);fill('bathrooms',d.mandi);fill('capMax',d.kap);if(buNeedCap(g)){v.capStd=g.capStd;v.capMax=Math.max(g.capMax,g.capStd)}fill('location',d.lok);
           fill('priceWeekday',d.wd);fill('priceWeekend',d.we);fill('priceSemi',d.semi);
           if(d.we&&(isNew||over||!v.priceHigh))v.priceHigh=d.we+1000000;
           if(d.fas&&d.fas.length&&(isNew||over||!(v.facilities||[]).length))v.facilities=d.fas;
@@ -789,8 +792,8 @@ function editVilla(id){
     '<label class="full"><span>Lokasi <span class="opt">(opsional)</span></span><input data-k="location" value="'+esc(v.location)+'" placeholder="Cisarua, Puncak"></label>'+
     '<label>Jumlah kamar<input data-n="bedrooms" inputmode="numeric" value="'+esc(v.bedrooms)+'"></label>'+
     '<label>Kamar mandi<input data-n="bathrooms" inputmode="numeric" value="'+esc(v.bathrooms)+'"></label>'+
-    '<label>Kapasitas normal<input data-n="capStd" inputmode="numeric" value="'+esc(v.capStd)+'" placeholder="orang"></label>'+
-    '<label>Kapasitas maksimal<input data-n="capMax" inputmode="numeric" value="'+esc(v.capMax)+'" placeholder="dgn extra bed"></label>'+
+    '<label><span>Kapasitas normal'+(isMitra()?' <span class="opt">(wajib)</span>':'')+'</span><input data-n="capStd" inputmode="numeric" value="'+esc(v.capStd)+'" placeholder="orang"></label>'+
+    '<label><span>Kapasitas maksimal'+(isMitra()?' <span class="opt">(wajib)</span>':'')+'</span><input data-n="capMax" inputmode="numeric" value="'+esc(v.capMax)+'" placeholder="dgn extra bed"></label>'+
     money(v.priceWeekday,'priceWeekday','Harga weekday','Min–Kam malam')+money(v.priceSemi,'priceSemi','Harga semi weekend','Jumat & malam sblm tgl merah')+
     money(v.priceWeekend,'priceWeekend','Harga weekend','Sabtu & Natal')+money(v.priceHigh,'priceHigh','Harga high season','opsional')+
     '<div class="full privbox nybox"><div class="privh">🎆 Tahun baru <span class="opt">(malam tahun baru diatur di tab High Season & Tgl Merah)</span></div><div class="fg"><label class="full">Aturan malam tahun baru<select id="nyMin"><option value="1"'+(+v.nyMin===2?'':' selected')+'>Boleh 1 malam</option><option value="2"'+(+v.nyMin===2?' selected':'')+'>Wajib paket minimal 2 malam</option></select></label>'+money(v.nyPrice1,'nyPrice1','Harga 1 malam tahun baru','per malam, kosong = pakai harga high season')+money(v.nyPrice2,'nyPrice2','Harga paket 2 malam','TOTAL 2 malam')+'</div></div>'+
@@ -841,7 +844,7 @@ function editVilla(id){
     if(!v.rules)delete v.rules;
     if($('#oAcc',m)){var oa=$('#oAcc',m).value;if(oa)v.ownerAcc=oa;else delete v.ownerAcc}
     if(v.capMax&&v.capStd&&v.capMax<v.capStd)v.capMax=v.capStd;
-    var er=[];if(!v.name)er.push('nama villa');if(isMitra()&&(!orig||v.status==='pending')&&$('#oP',m)&&$('#oP',m).value.replace(/\D/g,'').length<9)er.push('no. HP pemilik villa');if(!v.capStd&&!v.capMax)er.push('kapasitas');if(!v.priceWeekday&&!v.priceWeekend)er.push('harga');
+    var er=[];if(!v.name)er.push('nama villa');if(isMitra()&&(!orig||v.status==='pending')&&$('#oP',m)&&$('#oP',m).value.replace(/\D/g,'').length<9)er.push('no. HP pemilik villa');if(isMitra()){if(!v.capStd)er.push('kapasitas normal');if(!v.capMax)er.push('kapasitas maksimal')}else if(!v.capStd&&!v.capMax)er.push('kapasitas');if(!v.priceWeekday&&!v.priceWeekend)er.push('harga');
     if(er.length){$('#er',m).textContent='Isi dulu: '+er.join(', ')+'.';return}
     if(canSetor()&&$('[data-st]',m)){var ns={},os=SETOR[v.id]||{},chg=false;$$('[data-st]',m).forEach(function(i){var k=i.dataset.st;ns[k]=k==='setorNote'?i.value.trim():num(i.value);if((ns[k]||'')!==(os[k]||''))chg=true});
       if(chg){SETOR_DIRTY[v.id]=ns;var keep={};Object.keys(ns).forEach(function(k){if(ns[k])keep[k]=ns[k]});SETOR[v.id]=keep}}
